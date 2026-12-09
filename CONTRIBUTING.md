@@ -54,12 +54,14 @@ Adding a compound component:
 
 ```
 packages/ui/src/
-├─ layout/       box, stack, grid, dashboard/
+├─ layout/       box, stack, grid, card, dashboard/
 ├─ typography/   text
-├─ navigation/   link
+├─ navigation/   link, breadcrumb
 ├─ media/        icon
 ├─ forms/        button, input, label, field
-├─ overlays/     drawer
+├─ disclosure/   accordion
+├─ feedback/     alert, banner, toast
+├─ overlays/     dialog, drawer
 ├─ theme/        providers, theme toggle, styles.css
 ├─ lib/          responsive helpers, spacing tokens
 ├─ client.ts     "use client" entry (internal)

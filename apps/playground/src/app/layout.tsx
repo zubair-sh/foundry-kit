@@ -1,4 +1,4 @@
-import { FoundryProvider } from "@foundry-kit/ui";
+import { AlertDialogHost, FoundryProvider, Toaster } from "@foundry-kit/ui";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Shell } from "@/components/shell";
@@ -15,6 +15,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <FoundryProvider>
           <Shell>{children}</Shell>
+          <Toaster />
+          <AlertDialogHost />
         </FoundryProvider>
       </body>
     </html>

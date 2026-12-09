@@ -47,4 +47,8 @@ Components with related parts are namespaces with an explicit `Root`, and work i
 </Drawer.Root>
 ```
 
-Available: `Drawer`, `Dashboard`, `Sidebar`.
+Available: `Accordion`, `Alert`, `Banner`, `Breadcrumb`, `Card`, `Dialog`, `Drawer`, `Dashboard`, `Sidebar`.
+
+Toasts: render `<Toaster />` once inside `<FoundryProvider>`, then call `toast("Saved")` from client code.
+
+SweetAlert-style dialogs: render `<AlertDialogHost />` once, then `await alertDialog.confirm({ title: "Delete?", destructive: true })` resolves to `true` or `false`.

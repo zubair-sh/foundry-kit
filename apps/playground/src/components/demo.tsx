@@ -1,4 +1,4 @@
-import { Box, Stack, Text } from "@foundry-kit/ui";
+import { Card, Stack, Text } from "@foundry-kit/ui";
 import type { ReactNode } from "react";
 
 /** Page heading used by every playground page. */
@@ -14,14 +14,12 @@ export function PageTitle({ title, description }: { title: string; description?:
 /** A titled card holding one example. */
 export function Demo({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Stack gap="sm">
-      <Text variant="small" weight="medium" tone="muted">
-        {title}
-      </Text>
-      <Box surface="card" border radius="lg" padding={{ base: "md", md: "lg" }}>
-        {children}
-      </Box>
-    </Stack>
+    <Card.Root>
+      <Card.Header>
+        <Card.Title className="text-sm font-medium text-muted-foreground">{title}</Card.Title>
+      </Card.Header>
+      <Card.Content>{children}</Card.Content>
+    </Card.Root>
   );
 }
 

@@ -3,10 +3,45 @@
 // React only lets a server file pass through a client module's top-level exports, so the
 // namespace objects must be built in this module, not in the client bundle.
 import {
+  AccordionContent,
+  AccordionItem,
+  AccordionRoot,
+  AccordionTrigger,
+  AlertActions,
+  AlertDescription,
+  AlertRoot,
+  AlertTitle,
+  BannerActions,
+  BannerClose,
+  BannerContent,
+  BannerRoot,
+  BreadcrumbEllipsis,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbRoot,
+  BreadcrumbSeparator,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardRoot,
+  CardTitle,
   DashboardHeader,
   DashboardInset,
   DashboardMain,
   DashboardRoot,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogRoot,
+  DialogTitle,
+  DialogTrigger,
   DrawerBody,
   DrawerClose,
   DrawerContent,
@@ -29,6 +64,39 @@ import {
 
 /* ---------------------------------- Compound components ---------------------------------- */
 
+export const Accordion = {
+  Root: AccordionRoot,
+  Item: AccordionItem,
+  Trigger: AccordionTrigger,
+  Content: AccordionContent,
+};
+
+export const Alert = {
+  Root: AlertRoot,
+  Title: AlertTitle,
+  Description: AlertDescription,
+  Actions: AlertActions,
+};
+
+export const Banner = {
+  Root: BannerRoot,
+  Content: BannerContent,
+  Actions: BannerActions,
+  Close: BannerClose,
+};
+
+export const Dialog = {
+  Root: DialogRoot,
+  Trigger: DialogTrigger,
+  Close: DialogClose,
+  Content: DialogContent,
+  Header: DialogHeader,
+  Body: DialogBody,
+  Footer: DialogFooter,
+  Title: DialogTitle,
+  Description: DialogDescription,
+};
+
 export const Drawer = {
   Root: DrawerRoot,
   Trigger: DrawerTrigger,
@@ -40,6 +108,26 @@ export const Drawer = {
   Footer: DrawerFooter,
   Title: DrawerTitle,
   Description: DrawerDescription,
+};
+
+export const Breadcrumb = {
+  Root: BreadcrumbRoot,
+  List: BreadcrumbList,
+  Item: BreadcrumbItem,
+  Link: BreadcrumbLink,
+  Page: BreadcrumbPage,
+  Separator: BreadcrumbSeparator,
+  Ellipsis: BreadcrumbEllipsis,
+};
+
+export const Card = {
+  Root: CardRoot,
+  Header: CardHeader,
+  Title: CardTitle,
+  Description: CardDescription,
+  Action: CardAction,
+  Content: CardContent,
+  Footer: CardFooter,
 };
 
 export const Dashboard = {
@@ -72,6 +160,8 @@ export { Link, linkVariants } from "./client";
 export { Icon, iconVariants } from "./client";
 // Forms
 export { Button, buttonVariants, Field, Input, Label } from "./client";
+// Feedback
+export { alertDialog, AlertDialogHost, toast, Toaster } from "./client";
 // Theme
 export {
   DirectionProvider,
@@ -90,6 +180,8 @@ export { useDashboard } from "./client";
 export type {
   // Layout
   BoxProps,
+  CardRootProps,
+  CardTitleProps,
   BoxRadius,
   BoxSurface,
   GridColumns,
@@ -106,6 +198,21 @@ export type {
   SidebarNavItemProps,
   SidebarRootProps,
   SidebarTriggerProps,
+  // Disclosure
+  AccordionRootProps,
+  AccordionVariant,
+  // Feedback
+  AlertDialogHostProps,
+  AlertDialogOptions,
+  AlertDialogTone,
+  AlertRootProps,
+  AlertTone,
+  BannerCloseProps,
+  BannerRootProps,
+  BannerTone,
+  ToasterProps,
+  // Dialog
+  DialogContentProps,
   // Drawer
   DrawerContentProps,
   DrawerSide,
@@ -113,6 +220,9 @@ export type {
   TextElement,
   TextProps,
   // Navigation
+  BreadcrumbEllipsisProps,
+  BreadcrumbLinkProps,
+  BreadcrumbRootProps,
   LinkProps,
   // Media
   IconProps,

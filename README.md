@@ -2,11 +2,11 @@
 
 Shared theme, React components, utilities and TypeScript config, published to npm under `@foundry-kit/*`.
 
-| Package                                  | What it is                                                                                                                                        |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@foundry-kit/ui`](packages/ui)         | Design tokens (light/dark), ThemeProvider, ThemeToggle, Box, Stack, Grid, Text, Link, Icon, Button, Dashboard layout, Drawer, Input, Label, Field |
-| [`@foundry-kit/utils`](packages/utils)   | `cn`, locale-aware money/number/date formatting, string helpers, `Result`                                                                         |
-| [`@foundry-kit/config`](packages/config) | Strict tsconfig bases                                                                                                                             |
+| Package                                  | What it is                                                                                                                                                                                                                 |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@foundry-kit/ui`](packages/ui)         | Design tokens (light/dark), ThemeProvider, ThemeToggle, Box, Stack, Grid, Card, Text, Link, Breadcrumb, Icon, Button, Dashboard layout, Accordion, Alert, Alert dialog, Banner, Toast, Dialog, Drawer, Input, Label, Field |
+| [`@foundry-kit/utils`](packages/utils)   | `cn`, locale-aware money/number/date formatting, string helpers, `Result`                                                                                                                                                  |
+| [`@foundry-kit/config`](packages/config) | Strict tsconfig bases                                                                                                                                                                                                      |
 
 ## Develop
 

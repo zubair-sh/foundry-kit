@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Dashboard, HStack, Sidebar, Text, ThemeToggle, useTextDirection } from "@foundry-kit/ui";
+import { Breadcrumb, Button, Dashboard, HStack, Sidebar, Text, ThemeToggle, useTextDirection } from "@foundry-kit/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -50,9 +50,29 @@ export function Shell({ children }: { children: ReactNode }) {
       <Dashboard.Inset>
         <Dashboard.Header>
           <Sidebar.Trigger />
-          <Text as="span" variant="small" weight="medium" truncate>
-            {current?.label ?? "Playground"}
-          </Text>
+          <Breadcrumb.Root className="min-w-0">
+            <Breadcrumb.List>
+              <Breadcrumb.Item>
+                {current && current.href !== "/" ? (
+                  <Breadcrumb.Link asChild>
+                    <Link href="/">Playground</Link>
+                  </Breadcrumb.Link>
+                ) : (
+                  <Breadcrumb.Page>Playground</Breadcrumb.Page>
+                )}
+              </Breadcrumb.Item>
+              {current && current.href !== "/" && (
+                <>
+                  <Breadcrumb.Separator className="max-sm:hidden" />
+                  <Breadcrumb.Item className="max-sm:hidden">{current.group}</Breadcrumb.Item>
+                  <Breadcrumb.Separator />
+                  <Breadcrumb.Item>
+                    <Breadcrumb.Page>{current.label}</Breadcrumb.Page>
+                  </Breadcrumb.Item>
+                </>
+              )}
+            </Breadcrumb.List>
+          </Breadcrumb.Root>
           <HStack gap="xs" className="ms-auto">
             <Button variant="ghost" size="sm" onClick={() => setDir(dir === "ltr" ? "rtl" : "ltr")}>
               {dir === "ltr" ? "RTL" : "LTR"}

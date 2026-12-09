@@ -143,3 +143,105 @@
     animation-duration: 1ms !important;
   }
 }
+
+/* Dialog: overlay fades, content zooms slightly. */
+@keyframes fk-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes fk-zoom-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+[data-slot="dialog-overlay"][data-state="open"] {
+  animation: fk-fade-in 200ms ease-out;
+}
+[data-slot="dialog-overlay"][data-state="closed"] {
+  animation: fk-fade-out 150ms ease-in;
+}
+[data-slot="dialog-content"][data-state="open"] {
+  animation: fk-zoom-in 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+[data-slot="dialog-content"][data-state="closed"] {
+  animation: fk-zoom-out 150ms ease-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="dialog-content"],
+  [data-slot="dialog-overlay"] {
+    animation-duration: 1ms !important;
+  }
+}
+
+/* Alert dialog (SweetAlert-style): overlay fades, card zooms, icon pops. */
+@keyframes fk-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+[data-slot="alert-dialog-overlay"][data-state="open"] {
+  animation: fk-fade-in 200ms ease-out;
+}
+[data-slot="alert-dialog-overlay"][data-state="closed"] {
+  animation: fk-fade-out 150ms ease-in;
+}
+[data-slot="alert-dialog-content"][data-state="open"] {
+  animation: fk-zoom-in 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+[data-slot="alert-dialog-content"][data-state="closed"] {
+  animation: fk-zoom-out 150ms ease-in;
+}
+[data-slot="alert-dialog-content"][data-state="open"] [data-slot="alert-dialog-icon"] {
+  animation: fk-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1) 80ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="alert-dialog-overlay"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="alert-dialog-icon"] {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+}
+
+/* Accordion: animate height using the size Radix measures. */
+@keyframes fk-accordion-down {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+@keyframes fk-accordion-up {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+
+[data-slot="accordion-content"][data-state="open"] {
+  animation: fk-accordion-down 200ms ease-out;
+}
+[data-slot="accordion-content"][data-state="closed"] {
+  animation: fk-accordion-up 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="accordion-content"] {
+    animation-duration: 1ms !important;
+  }
+}
