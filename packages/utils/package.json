@@ -1,0 +1,40 @@
+{
+  "name": "@foundry-kit/utils",
+  "version": "0.1.0",
+  "description": "Framework-free utilities: class merging, locale-aware formatting, string helpers, Result type.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zubair-sh/foundry-kit.git",
+    "directory": "packages/utils"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^3.0.0"
+  },
+  "devDependencies": {
+    "@foundry-kit/config": "workspace:*",
+    "tsup": "^8.0.0",
+    "typescript": "^5.6.0"
+  }
+}

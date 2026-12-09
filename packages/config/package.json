@@ -1,0 +1,20 @@
+{
+  "name": "@foundry-kit/config",
+  "version": "0.1.0",
+  "description": "Shared strict TypeScript configs for foundry-kit packages and apps.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zubair-sh/foundry-kit.git",
+    "directory": "packages/config"
+  },
+  "files": [
+    "tsconfig.base.json",
+    "tsconfig.react-library.json",
+    "tsconfig.nextjs.json",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

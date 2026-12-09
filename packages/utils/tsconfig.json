@@ -1,0 +1,4 @@
+{
+  "extends": "@foundry-kit/config/tsconfig.base.json",
+  "include": ["src", "tsup.config.ts"]
+}
