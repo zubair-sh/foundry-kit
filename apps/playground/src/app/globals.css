@@ -1,7 +1,9 @@
 @import "tailwindcss";
 @import "@foundry-kit/ui/styles.css";
-/* Apps scan the compiled package; that is what real consumers do. */
+/* Apps scan the compiled packages; that is what real consumers do. */
 @source "../../node_modules/@foundry-kit/ui/dist";
+@source "../../node_modules/@foundry-kit/editor/dist";
 /* Playground only: also scan the kit's source so the dev server picks up new classes without a restart
    (Tailwind does not watch files inside node_modules). */
 @source "../../../../packages/ui/src";
+@source "../../../../packages/editor/src";

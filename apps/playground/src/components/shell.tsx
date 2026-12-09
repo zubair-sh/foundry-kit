@@ -27,7 +27,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </Sidebar.Header>
         <Sidebar.Content>
           {groups.map((group) => (
-            <Sidebar.Group key={group} label={group}>
+            <Sidebar.Group key={group} label={group} collapsible={group !== "Start"}>
               <Sidebar.Nav>
                 {pages
                   .filter((p) => p.group === group)

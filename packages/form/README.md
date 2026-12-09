@@ -1,0 +1,128 @@
+# @foundry-kit/form
+
+React Hook Form bindings for `@foundry-kit/ui`. Each field registers itself, shows its validation error and wires labels and ARIA, in one tag. Works with any resolver; Zod shown here.
+
+```bash
+pnpm add @foundry-kit/form react-hook-form
+pnpm add @hookform/resolvers zod   # only if you validate with Zod
+```
+
+## Validation rules
+
+`useForm` from this package is React Hook Form's, plus `validations`: a list of rules per field.
+
+```tsx
+"use client";
+import { Form, FormField, useForm } from "@foundry-kit/form";
+
+const form = useForm({
+  defaultValues: { name: "", email: "", qty: 1, channels: [] },
+  validations: {
+    name: ["required", ["minLength", 2]],
+    email: ["required", "email"],
+    qty: ["required", "integer", ["min", 1], ["max", 99, "We ship 99 at most."]],
+    channels: [["minLength", 1, "Pick at least one."]],
+  },
+});
+
+<Form form={form} onSubmit={save}>
+  <FormField type="text" name="name" label="Name" /> {/* gets the required asterisk */}…
+</Form>;
+```
+
+| Rule                                      | Checks                                                           |
+| ----------------------------------------- | ---------------------------------------------------------------- |
+| `"required"`                              | not empty, not blank, not `[]`, not `false` (for "accept terms") |
+| `"email"`, `"url"`, `"integer"`           | format                                                           |
+| `["minLength", n]`, `["maxLength", n]`    | characters in a string, or items in a list (checkboxes, files)   |
+| `["min", x]`, `["max", x]`                | numbers, or ISO dates/times as strings (`"2026-12-10"`)          |
+| `["pattern", /regex/]`                    | matches the expression                                           |
+| `["matches", "password"]`                 | equals another field                                             |
+| `(value, values) => message \| undefined` | anything else; may be async                                      |
+
+Rules other than `required` skip empty values. Any rule takes a custom message as its last item: `["required", "Tell us your name"]`.
+
+The kit ships no wording: give messages once for the app, with `{min}`/`{max}` placeholders:
+
+```tsx
+"use client";
+import { englishMessages, FormMessagesProvider } from "@foundry-kit/form";
+
+<FormMessagesProvider messages={locale === "ur" ? urduMessages : englishMessages}>{children}</FormMessagesProvider>;
+```
+
+`useForm({ messages })` overrides them for one form.
+
+## Zod or another resolver
+
+```tsx
+"use client";
+import { Form, FormField, useForm } from "@foundry-kit/form";
+import { Button } from "@foundry-kit/ui";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+
+const schema = z.object({
+  email: z.email("Enter a valid email"),
+  city: z.string().min(1, "Choose a city"),
+  channels: z.array(z.string()).min(1, "Pick at least one"),
+  terms: z.literal(true, { error: "Accept the terms" }),
+});
+
+const cities = [
+  { value: "lahore", label: "Lahore" },
+  { value: "karachi", label: "Karachi" },
+];
+const channels = [
+  { value: "sms", label: "SMS" },
+  { value: "email", label: "Email" },
+];
+
+export function SignupForm() {
+  const form = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { email: "", city: "", channels: [], terms: false },
+  });
+  return (
+    <Form form={form} onSubmit={(values) => save(values)}>
+      <FormField type="email" name="email" label="Email" />
+      <FormField type="select" name="city" label="City" placeholder="Choose" options={cities} />
+      <FormField type="checkbox" name="channels" label="Notify me by" options={channels} />
+      <FormField type="checkbox" name="terms" label="I accept the terms" />
+      <Button type="submit">Sign up</Button>
+    </Form>
+  );
+}
+```
+
+| `type`                                                          | Value                                        |
+| --------------------------------------------------------------- | -------------------------------------------- |
+| `text`, `email`, `search`, `url`, `password`, `tel`, `textarea` | `string`                                     |
+| `number`                                                        | `number \| undefined` (empty is `undefined`) |
+| `date`, `time`, `datetime`                                      | ISO `string`                                 |
+| `select`, `radio` (with `options`)                              | `string`                                     |
+| `checkbox`                                                      | `boolean`; `string[]` with `options`         |
+| `switch`                                                        | `boolean`                                    |
+| `file`                                                          | `File[]`                                     |
+
+Every field also accepts the control's own props (`placeholder`, `min`, `accept`…) plus `label` and `hint`.
+
+For any other control that takes `value`, `onChange` and `onBlur`, such as the rich text editor, pass it as `component`. Its own props go on `FormField` and are type-checked:
+
+```tsx
+import { RichTextEditor } from "@foundry-kit/editor";
+
+<FormField name="notes" label="Notes" component={RichTextEditor} placeholder="Anything else?" />;
+```
+
+An empty editor gives `""`, so `"required"` works. `maxLength` counts the HTML, tags included.
+
+When the control's props don't line up (say `onSelect` instead of `onChange`), pass a function as children:
+
+```tsx
+<FormField name="range" label="Dates">
+  {(field) => <DateRangePicker value={field.value} onSelect={field.onChange} />}
+</FormField>
+```
+
+The per-type components (`FormInput`, `FormSelect`, `FormCheckbox`…) are exported too, if you prefer them.

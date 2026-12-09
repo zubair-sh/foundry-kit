@@ -1,6 +1,6 @@
 import { cn } from "@foundry-kit/utils";
-import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { Slot } from "radix-ui";
+import { ChevronDown, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Collapsible, Slot } from "radix-ui";
 import { useContext, useEffect, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { Button } from "../../forms/button";
 import { DrawerContent, DrawerRoot, DrawerTitle } from "../../overlays/drawer";
@@ -99,10 +99,55 @@ export function SidebarFooter({ className, ...props }: ComponentProps<"div">) {
 export type SidebarGroupProps = ComponentProps<"div"> & {
   /** Section heading; hidden when the sidebar is collapsed. */
   label?: ReactNode;
+  /** Let the user expand and collapse the group by clicking its label. Needs a `label`. */
+  collapsible?: boolean;
+  /** Initial state of a collapsible group. Defaults to open. */
+  defaultOpen?: boolean;
+  /** Controlled state of a collapsible group (for example to remember it, or to open the active page's group). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
-export function SidebarGroup({ label, className, children, ...props }: SidebarGroupProps) {
+export function SidebarGroup({
+  label,
+  collapsible = false,
+  defaultOpen = true,
+  open,
+  onOpenChange,
+  className,
+  children,
+  ...props
+}: SidebarGroupProps) {
   const { collapsed } = useContext(SidebarPanelContext);
+
+  // Icon-only sidebar: always show every item, so no icon is ever hidden behind a closed group.
+  if (collapsible && label && !collapsed) {
+    return (
+      <Collapsible.Root
+        data-slot="sidebar-group"
+        defaultOpen={defaultOpen}
+        open={open}
+        onOpenChange={onOpenChange}
+        className={cn("grid px-3", className)}
+        {...props}
+      >
+        <Collapsible.Trigger
+          data-slot="sidebar-group-trigger"
+          className="group/sidebar-group flex h-7 items-center justify-between gap-2 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          <span className="truncate">{label}</span>
+          <ChevronDown
+            aria-hidden
+            className="size-3.5 shrink-0 transition-transform duration-200 group-data-[state=closed]/sidebar-group:-rotate-90 rtl:group-data-[state=closed]/sidebar-group:rotate-90"
+          />
+        </Collapsible.Trigger>
+        <Collapsible.Content data-slot="sidebar-group-content" className="overflow-hidden">
+          <div className="grid gap-1 pt-1">{children}</div>
+        </Collapsible.Content>
+      </Collapsible.Root>
+    );
+  }
+
   return (
     <div data-slot="sidebar-group" className={cn("grid gap-1", collapsed ? "px-2" : "px-3", className)} {...props}>
       {label &&

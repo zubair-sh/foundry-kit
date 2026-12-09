@@ -52,6 +52,16 @@ import {
   DrawerRoot,
   DrawerTitle,
   DrawerTrigger,
+  RadioGroupItem,
+  RadioGroupRoot,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectRoot,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
@@ -137,6 +147,22 @@ export const Dashboard = {
   Main: DashboardMain,
 };
 
+export const RadioGroup = {
+  Root: RadioGroupRoot,
+  Item: RadioGroupItem,
+};
+
+export const Select = {
+  Root: SelectRoot,
+  Trigger: SelectTrigger,
+  Value: SelectValue,
+  Content: SelectContent,
+  Item: SelectItem,
+  Group: SelectGroup,
+  Label: SelectLabel,
+  Separator: SelectSeparator,
+};
+
 export const Sidebar = {
   Root: SidebarRoot,
   Header: SidebarHeader,
@@ -159,7 +185,28 @@ export { Link, linkVariants } from "./client";
 // Media
 export { Icon, iconVariants } from "./client";
 // Forms
-export { Button, buttonVariants, Field, Input, Label } from "./client";
+export {
+  Button,
+  buttonVariants,
+  Checkbox,
+  CheckboxGroup,
+  DateInput,
+  DateTimeInput,
+  Field,
+  FieldLayout,
+  FileInput,
+  Input,
+  Label,
+  NumberInput,
+  PasswordInput,
+  PhoneInput,
+  Switch,
+  Textarea,
+  TimeInput,
+  useFieldContext,
+  useFieldControl,
+  withField,
+} from "./client";
 // Feedback
 export { alertDialog, AlertDialogHost, toast, Toaster } from "./client";
 // Theme
@@ -228,7 +275,30 @@ export type {
   IconProps,
   // Forms
   ButtonProps,
+  CheckboxGroupProps,
+  CheckboxProps,
+  DateInputProps,
+  FieldContextValue,
+  FieldControlProps,
+  FieldLayoutProps,
   FieldProps,
+  FieldType,
+  FieldTypeProps,
+  FieldShorthandProps,
+  FileInputLabels,
+  FileInputProps,
+  InputProps,
+  NumberInputProps,
+  PasswordInputProps,
+  PhoneInputProps,
+  Option,
+  RadioGroupItemProps,
+  RadioGroupRootProps,
+  SelectRootProps,
+  SingleCheckboxProps,
+  TextFieldType,
+  SwitchProps,
+  TextareaProps,
   // Theme
   FoundryProviderProps,
   TextDirection,

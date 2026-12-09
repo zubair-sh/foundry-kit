@@ -1,6 +1,7 @@
 import { AlertDialogHost, FoundryProvider, Toaster } from "@foundry-kit/ui";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { FormMessages } from "@/components/form-messages";
 import { Shell } from "@/components/shell";
 import "./globals.css";
 
@@ -14,7 +15,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <body>
         <FoundryProvider>
-          <Shell>{children}</Shell>
+          <FormMessages>
+            <Shell>{children}</Shell>
+          </FormMessages>
           <Toaster />
           <AlertDialogHost />
         </FoundryProvider>

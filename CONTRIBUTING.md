@@ -50,6 +50,8 @@ Adding a compound component:
 - **Literal class names.** Tailwind scans the compiled package, so every class must appear in full in the source. Build class maps instead of templates (`"md:gap-4"`, not `` `${bp}:gap-${n}` ``).
 - **`data-slot`** on every part, for styling hooks and tests.
 
+- **Form controls** accept `label`, `hint` and `error` and render through `withField`, so `<Input label="…" />` and `<Field label="…"><Input /></Field>` behave the same. Read ids and `aria-*` from `useFieldControl`; never ask callers to repeat an `id`.
+
 ## Source layout
 
 ```
@@ -58,7 +60,7 @@ packages/ui/src/
 ├─ typography/   text
 ├─ navigation/   link, breadcrumb
 ├─ media/        icon
-├─ forms/        button, input, label, field
+├─ forms/        button, field (+ context), input and typed inputs, select, checkbox, radio, switch, file
 ├─ disclosure/   accordion
 ├─ feedback/     alert, banner, toast
 ├─ overlays/     dialog, drawer

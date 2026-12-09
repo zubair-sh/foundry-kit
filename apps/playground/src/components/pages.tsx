@@ -1,4 +1,6 @@
 import {
+  ClipboardCheck,
+  PenLine,
   ListCollapse,
   ChevronsRight,
   CreditCard,
@@ -29,7 +31,9 @@ export const pages = [
   { href: "/link", label: "Link", icon: <Link2 />, group: "Components" },
   { href: "/icon", label: "Icon", icon: <Shapes />, group: "Components" },
   { href: "/button", label: "Button", icon: <MousePointerClick />, group: "Components" },
-  { href: "/forms", label: "Field & Input", icon: <TextCursorInput />, group: "Components" },
+  { href: "/forms", label: "Forms", icon: <TextCursorInput />, group: "Components" },
+  { href: "/react-hook-form", label: "Form validation", icon: <ClipboardCheck />, group: "Components" },
+  { href: "/editor", label: "Rich text editor", icon: <PenLine />, group: "Components" },
   { href: "/drawer", label: "Drawer", icon: <PanelRight />, group: "Components" },
   { href: "/alert", label: "Alert", icon: <MessageSquareWarning />, group: "Feedback" },
   { href: "/banner", label: "Banner", icon: <Flag />, group: "Feedback" },

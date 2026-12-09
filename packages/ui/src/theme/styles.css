@@ -26,6 +26,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -242,6 +243,58 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-slot="accordion-content"] {
+    animation-duration: 1ms !important;
+  }
+}
+
+/* Collapsible sidebar groups: same height animation as the accordion. */
+@keyframes fk-collapsible-down {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+  }
+}
+@keyframes fk-collapsible-up {
+  from {
+    height: var(--radix-collapsible-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+
+[data-slot="sidebar-group-content"][data-state="open"] {
+  animation: fk-collapsible-down 200ms ease-out;
+}
+[data-slot="sidebar-group-content"][data-state="closed"] {
+  animation: fk-collapsible-up 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="sidebar-group-content"] {
+    animation-duration: 1ms !important;
+  }
+}
+
+/* NumberInput: hide the browser's spin buttons (the component renders its own). */
+input[data-number-input] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+input[data-number-input]::-webkit-inner-spin-button,
+input[data-number-input]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+/* Select menu: quick fade and zoom on open. */
+[data-slot="select-content"][data-state="open"] {
+  animation: fk-zoom-in 150ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="select-content"] {
     animation-duration: 1ms !important;
   }
 }
