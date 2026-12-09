@@ -20,6 +20,6 @@ export const SidebarPanelContext = createContext<{ collapsed: boolean; inDrawer:
 
 export function useDashboard() {
   const ctx = useContext(DashboardContext);
-  if (!ctx) throw new Error("useDashboard must be used inside <DashboardLayout>.");
+  if (!ctx) throw new Error("useDashboard must be used inside <Dashboard.Root>.");
   return ctx;
 }

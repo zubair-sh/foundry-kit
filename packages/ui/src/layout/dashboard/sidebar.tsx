@@ -3,15 +3,15 @@ import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Slot } from "radix-ui";
 import { useContext, useEffect, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { Button } from "../../forms/button";
-import { Drawer, DrawerContent, DrawerTitle } from "../../overlays/drawer";
+import { DrawerContent, DrawerRoot, DrawerTitle } from "../../overlays/drawer";
 import { SidebarPanelContext, useDashboard } from "./context";
 
-export type SidebarProps = ComponentProps<"aside"> & {
+export type SidebarRootProps = ComponentProps<"aside"> & {
   /** Accessible name for the mobile drawer; pass a translated string. */
   mobileTitle?: string;
 };
 
-export function Sidebar({ className, children, mobileTitle = "Navigation", ...props }: SidebarProps) {
+export function SidebarRoot({ className, children, mobileTitle = "Navigation", ...props }: SidebarRootProps) {
   const { collapsed, mobileOpen, setMobileOpen } = useDashboard();
 
   // The drawer is mobile-only: close it if the window grows to desktop width while it is open.
@@ -41,7 +41,7 @@ export function Sidebar({ className, children, mobileTitle = "Navigation", ...pr
         </aside>
       </SidebarPanelContext.Provider>
 
-      <Drawer open={mobileOpen} onOpenChange={setMobileOpen}>
+      <DrawerRoot open={mobileOpen} onOpenChange={setMobileOpen}>
         <DrawerContent
           side="start"
           showCloseButton={false}
@@ -55,7 +55,7 @@ export function Sidebar({ className, children, mobileTitle = "Navigation", ...pr
             </div>
           </SidebarPanelContext.Provider>
         </DrawerContent>
-      </Drawer>
+      </DrawerRoot>
     </>
   );
 }

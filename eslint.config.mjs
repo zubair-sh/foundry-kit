@@ -20,6 +20,24 @@ export default defineConfig([
       "no-console": ["warn", { allow: ["warn", "error"] }],
     },
   },
+  // Compound-component rule (CONTRIBUTING.md): only the server-safe entry may import the client entry.
+  {
+    files: ["packages/ui/src/**/*.{ts,tsx}"],
+    ignores: ["packages/ui/src/index.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)client$",
+              message: "Only src/index.ts imports the client entry. Import the part from its own file.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Turn off rules that conflict with Prettier; keep last.
   prettier,
 ]);

@@ -1,25 +1,131 @@
+// Server-safe entry (no "use client").
+// Compound components are plain objects here, so `Drawer.Content` works in Server Components too:
+// React only lets a server file pass through a client module's top-level exports, so the
+// namespace objects must be built in this module, not in the client bundle.
+import {
+  DashboardHeader,
+  DashboardInset,
+  DashboardMain,
+  DashboardRoot,
+  DrawerBody,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerOverlay,
+  DrawerRoot,
+  DrawerTitle,
+  DrawerTrigger,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarNav,
+  SidebarNavItem,
+  SidebarRoot,
+  SidebarTrigger,
+} from "./client";
+
+/* ---------------------------------- Compound components ---------------------------------- */
+
+export const Drawer = {
+  Root: DrawerRoot,
+  Trigger: DrawerTrigger,
+  Close: DrawerClose,
+  Overlay: DrawerOverlay,
+  Content: DrawerContent,
+  Header: DrawerHeader,
+  Body: DrawerBody,
+  Footer: DrawerFooter,
+  Title: DrawerTitle,
+  Description: DrawerDescription,
+};
+
+export const Dashboard = {
+  Root: DashboardRoot,
+  Inset: DashboardInset,
+  Header: DashboardHeader,
+  Main: DashboardMain,
+};
+
+export const Sidebar = {
+  Root: SidebarRoot,
+  Header: SidebarHeader,
+  Content: SidebarContent,
+  Footer: SidebarFooter,
+  Group: SidebarGroup,
+  Nav: SidebarNav,
+  NavItem: SidebarNavItem,
+  Trigger: SidebarTrigger,
+};
+
+/* ---------------------------------- Standalone components ---------------------------------- */
+
 // Layout
-export * from "./layout/box";
-export * from "./layout/stack";
-export * from "./layout/grid";
-export * from "./layout/dashboard";
-
+export { Box, Grid, GridItem, HStack, Stack, VStack } from "./client";
 // Typography
-export * from "./typography/text";
-
+export { Text, textVariants } from "./client";
+// Navigation
+export { Link, linkVariants } from "./client";
+// Media
+export { Icon, iconVariants } from "./client";
 // Forms
-export * from "./forms/button";
-export * from "./forms/input";
-export * from "./forms/label";
-export * from "./forms/field";
-
-// Overlays
-export * from "./overlays/drawer";
-
+export { Button, buttonVariants, Field, Input, Label } from "./client";
 // Theme
-export * from "./theme/theme-provider";
-export * from "./theme/theme-toggle";
+export {
+  DirectionProvider,
+  FoundryProvider,
+  ThemeProvider,
+  ThemeToggle,
+  useDirection,
+  useTextDirection,
+  useTheme,
+} from "./client";
+// Hooks for compound components
+export { useDashboard } from "./client";
 
-// Shared types
-export type { Breakpoint, Responsive } from "./lib/responsive";
-export type { Space } from "./lib/tokens";
+/* ---------------------------------- Types ---------------------------------- */
+
+export type {
+  // Layout
+  BoxProps,
+  BoxRadius,
+  BoxSurface,
+  GridColumns,
+  GridItemProps,
+  GridItemSpan,
+  GridProps,
+  StackAlign,
+  StackDirection,
+  StackJustify,
+  StackProps,
+  // Dashboard + sidebar
+  DashboardRootProps,
+  SidebarGroupProps,
+  SidebarNavItemProps,
+  SidebarRootProps,
+  SidebarTriggerProps,
+  // Drawer
+  DrawerContentProps,
+  DrawerSide,
+  // Typography
+  TextElement,
+  TextProps,
+  // Navigation
+  LinkProps,
+  // Media
+  IconProps,
+  // Forms
+  ButtonProps,
+  FieldProps,
+  // Theme
+  FoundryProviderProps,
+  TextDirection,
+  ThemeProviderProps,
+  ThemeToggleProps,
+  // Shared
+  Breakpoint,
+  Responsive,
+  Space,
+} from "./client";

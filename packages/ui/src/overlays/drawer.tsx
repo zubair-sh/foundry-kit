@@ -9,7 +9,7 @@ import type { ComponentProps } from "react";
  */
 export type DrawerSide = "start" | "end" | "top" | "bottom";
 
-export function Drawer(props: ComponentProps<typeof DialogPrimitive.Root>) {
+export function DrawerRoot(props: ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="drawer" {...props} />;
 }
 

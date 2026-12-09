@@ -1,12 +1,31 @@
-import { defineConfig } from "tsup";
+import { defineConfig, type Options } from "tsup";
 
-export default defineConfig({
-  entry: ["src/index.ts"],
+const shared: Options = {
   format: ["esm"],
   dts: true,
-  clean: true,
   sourcemap: true,
   external: ["react", "react-dom"],
-  // Every component in this kit is interactive, so mark the bundle as client code.
-  banner: { js: '"use client";' },
-});
+};
+
+export default defineConfig([
+  // Every component part, marked as client code.
+  {
+    ...shared,
+    entry: { client: "src/client.ts" },
+    banner: { js: '"use client";' },
+  },
+  // Server-safe root entry: builds the compound namespaces (Drawer.Root…) and re-exports the rest.
+  // "./client" stays a runtime import so the client boundary is kept.
+  {
+    ...shared,
+    entry: { index: "src/index.ts" },
+    esbuildPlugins: [
+      {
+        name: "external-client-entry",
+        setup(build) {
+          build.onResolve({ filter: /^\.\/client$/ }, () => ({ path: "./client.js", external: true }));
+        },
+      },
+    ],
+  },
+]);

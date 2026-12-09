@@ -13,7 +13,7 @@ pnpm add @foundry-kit/ui
 ```
 
 ```tsx
-import { Button, Field, Input, ThemeProvider, ThemeToggle } from "@foundry-kit/ui";
+import { Button, Drawer, Field, FoundryProvider, Input, ThemeToggle } from "@foundry-kit/ui";
 ```
 
 Restyle by overriding CSS variables such as `--primary`, `--radius` or `--app-font-sans`. Components contain no built-in text: pass translated labels as props.
@@ -29,3 +29,22 @@ Restyle by overriding CSS variables such as `--primary`, `--radius` or `--app-fo
 ```
 
 Spacing scale: `none`, `xs`, `sm`, `md`, `lg`, `xl`, `2xl`. Breakpoints: `base`, `sm`, `md`, `lg`, `xl` (mobile-first).
+
+## Compound components
+
+Components with related parts are namespaces with an explicit `Root`, and work in Server and Client Components:
+
+```tsx
+<Drawer.Root>
+  <Drawer.Trigger asChild>
+    <Button>Open</Button>
+  </Drawer.Trigger>
+  <Drawer.Content side="end">
+    <Drawer.Header>
+      <Drawer.Title>Edit</Drawer.Title>
+    </Drawer.Header>
+  </Drawer.Content>
+</Drawer.Root>
+```
+
+Available: `Drawer`, `Dashboard`, `Sidebar`.

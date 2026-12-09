@@ -1,4 +1,4 @@
-import { ThemeProvider } from "@foundry-kit/ui";
+import { FoundryProvider } from "@foundry-kit/ui";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Shell } from "@/components/shell";
@@ -13,9 +13,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
-        <ThemeProvider>
+        <FoundryProvider>
           <Shell>{children}</Shell>
-        </ThemeProvider>
+        </FoundryProvider>
       </body>
     </html>
   );

@@ -2,7 +2,7 @@ import { cn } from "@foundry-kit/utils";
 import { useCallback, useMemo, useState, type ComponentProps } from "react";
 import { DashboardContext, type DashboardContextValue } from "./context";
 
-export type DashboardLayoutProps = ComponentProps<"div"> & {
+export type DashboardRootProps = ComponentProps<"div"> & {
   /** Initial desktop collapsed state (uncontrolled). */
   defaultCollapsed?: boolean;
   /** Controlled desktop collapsed state; pair with onCollapsedChange (for example to persist in a cookie). */
@@ -15,13 +15,13 @@ export type DashboardLayoutProps = ComponentProps<"div"> & {
  * Desktop (md and up) shows the sidebar inline and lets it collapse to icons;
  * smaller screens open it in a drawer from the start edge.
  */
-export function DashboardLayout({
+export function DashboardRoot({
   defaultCollapsed = false,
   collapsed: collapsedProp,
   onCollapsedChange,
   className,
   ...props
-}: DashboardLayoutProps) {
+}: DashboardRootProps) {
   const [collapsedState, setCollapsedState] = useState(defaultCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const collapsed = collapsedProp ?? collapsedState;
