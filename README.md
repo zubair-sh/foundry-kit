@@ -2,11 +2,11 @@
 
 Shared theme, React components, utilities and TypeScript config, published to npm under `@foundry-kit/*`.
 
-| Package | What it is |
-| --- | --- |
-| [`@foundry-kit/ui`](packages/ui) | Design tokens (light/dark), ThemeProvider, ThemeToggle, Button, Input, Label, Field |
-| [`@foundry-kit/utils`](packages/utils) | `cn`, locale-aware money/number/date formatting, string helpers, `Result` |
-| [`@foundry-kit/config`](packages/config) | Strict tsconfig bases |
+| Package                                  | What it is                                                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@foundry-kit/ui`](packages/ui)         | Design tokens (light/dark), ThemeProvider, ThemeToggle, Box, Stack, Grid, Text, Button, Dashboard layout, Drawer, Input, Label, Field |
+| [`@foundry-kit/utils`](packages/utils)   | `cn`, locale-aware money/number/date formatting, string helpers, `Result`                                                             |
+| [`@foundry-kit/config`](packages/config) | Strict tsconfig bases                                                                                                                 |
 
 ## Develop
 
@@ -40,7 +40,9 @@ pnpm add @foundry-kit/ui @foundry-kit/utils
 @source "../../node_modules/@foundry-kit/ui/dist";
 
 /* optional brand overrides */
-:root { --primary: oklch(0.55 0.19 150); }
+:root {
+  --primary: oklch(0.55 0.19 150);
+}
 ```
 
 Wrap the app in `<ThemeProvider>` (with `suppressHydrationWarning` on `<html>`).

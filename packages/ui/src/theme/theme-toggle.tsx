@@ -1,6 +1,6 @@
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { Button } from "../components/button";
+import { Button } from "../forms/button";
 
 export type ThemeToggleProps = {
   /** Accessible label; pass a translated string. */

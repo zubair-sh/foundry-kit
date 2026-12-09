@@ -17,11 +17,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/theme/styles.css"
   },
   "files": [
     "dist",
-    "src/styles.css",
+    "src/theme/styles.css",
     "README.md"
   ],
   "publishConfig": {
@@ -30,7 +30,8 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
   },
   "peerDependencies": {
     "react": "^19.0.0",

@@ -82,3 +82,64 @@
     @apply bg-background text-foreground antialiased;
   }
 }
+
+/* Drawer: slide in from its side, overlay fades. Radix waits for the exit animation before unmounting. */
+@keyframes fk-slide-in {
+  from {
+    transform: var(--fk-drawer-offset);
+  }
+}
+@keyframes fk-slide-out {
+  to {
+    transform: var(--fk-drawer-offset);
+  }
+}
+@keyframes fk-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fk-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+[data-slot="drawer-content"][data-side="end"] {
+  --fk-drawer-offset: translateX(100%);
+}
+[data-slot="drawer-content"][data-side="start"] {
+  --fk-drawer-offset: translateX(-100%);
+}
+[dir="rtl"] [data-slot="drawer-content"][data-side="end"] {
+  --fk-drawer-offset: translateX(-100%);
+}
+[dir="rtl"] [data-slot="drawer-content"][data-side="start"] {
+  --fk-drawer-offset: translateX(100%);
+}
+[data-slot="drawer-content"][data-side="top"] {
+  --fk-drawer-offset: translateY(-100%);
+}
+[data-slot="drawer-content"][data-side="bottom"] {
+  --fk-drawer-offset: translateY(100%);
+}
+
+[data-slot="drawer-content"][data-state="open"] {
+  animation: fk-slide-in 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+[data-slot="drawer-content"][data-state="closed"] {
+  animation: fk-slide-out 200ms ease-in;
+}
+[data-slot="drawer-overlay"][data-state="open"] {
+  animation: fk-fade-in 300ms ease-out;
+}
+[data-slot="drawer-overlay"][data-state="closed"] {
+  animation: fk-fade-out 200ms ease-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="drawer-content"],
+  [data-slot="drawer-overlay"] {
+    animation-duration: 1ms !important;
+  }
+}

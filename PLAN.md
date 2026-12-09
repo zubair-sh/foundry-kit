@@ -18,24 +18,29 @@ foundry-kit is the shared foundation for every product, starting with fulfillx. 
 ## Requirements
 
 ### Independence
+
 - The kit must never depend on any product, on Supabase or on a translation library.
 - Components contain no hard-coded user-facing text; every label comes from the consuming app.
 - React is supplied by the consuming app, so there is only ever one copy of it.
 
 ### Theming
+
 - All visual styling comes from design tokens; components use no fixed colors.
 - Apps can override any token, and later each storefront can have its own brand colors.
 - Light, dark and system themes, with a toggle the user can control.
 
 ### Right-to-left support
+
 - Every component displays correctly in right-to-left languages such as Urdu: layout, spacing and directional icons flip.
 - Each component is checked in light, dark and right-to-left mode before release.
 
 ### Utilities
+
 - Utilities work on both server and client, with no UI dependencies.
 - Money is handled as whole minor units (paisa, cents) to avoid rounding errors; the default currency is PKR.
 
 ### Packaging and releases
+
 - Packages: `ui`, `utils` and `config`, published under one npm scope (to be decided).
 - Every release has a version number and a changelog entry; nobody publishes by hand.
 - Packages stay on version 0.x until the API settles, so breaking changes never install by surprise.
@@ -43,6 +48,7 @@ foundry-kit is the shared foundation for every product, starting with fulfillx. 
 - npm credentials are handled securely, preferably without stored tokens.
 
 ### Quality
+
 - Strict type checking passes on every package.
 - Type definitions ship with each package, so apps get full autocompletion.
 
