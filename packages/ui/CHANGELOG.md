@@ -1,5 +1,16 @@
 # @foundry-kit/ui
 
+## 0.8.0
+
+### Minor Changes
+
+- bf1646a: Add `Stat` (label, value, change with up/down trend and whether up is good, hint), `EmptyState` (icon, title, description, actions) and `Separator` (horizontal, vertical, or a line with a label such as "or"). Add `validate(values, validations, messages)`, which runs `useForm` rule lists without React for server actions; `englishMessages` and the validation types are now exported from the main entry too.
+
+### Patch Changes
+
+- Updated dependencies [0617cda]
+  - @foundry-kit/utils@0.3.0
+
 ## 0.7.0
 
 ### Minor Changes

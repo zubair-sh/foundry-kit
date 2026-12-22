@@ -1,6 +1,6 @@
 {
   "name": "@foundry-kit/utils",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Framework-free utilities: class merging, locale-aware formatting, string helpers, Result type.",
   "license": "MIT",
   "repository": {
