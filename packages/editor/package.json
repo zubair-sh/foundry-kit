@@ -1,6 +1,6 @@
 {
   "name": "@foundry-kit/editor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Rich text editor for foundry-kit apps, built on Tiptap and themed with @foundry-kit/ui.",
   "license": "MIT",
   "repository": {
@@ -30,7 +30,7 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@foundry-kit/ui": ">=0.1.0",
+    "@foundry-kit/ui": ">=0.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

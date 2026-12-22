@@ -1,6 +1,6 @@
 {
   "name": "@foundry-kit/form",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "React Hook Form bindings for @foundry-kit/ui fields: register, validation errors and Zod in one tag.",
   "license": "MIT",
   "repository": {
@@ -30,7 +30,7 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@foundry-kit/ui": ">=0.1.0",
+    "@foundry-kit/ui": ">=0.2.0",
     "react": "^19.0.0",
     "react-hook-form": "^7.55.0"
   },
