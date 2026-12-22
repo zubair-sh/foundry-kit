@@ -85,6 +85,31 @@ Full pages (landing, sign-in) and the heading at the top of any page:
 
 `width` ("sm" | "md" | "lg" | "xl" | "full", default "xl") sets the content width of Header, Section, Footer and `Page.Container`. Sections with an `id` clear a sticky header when linked to.
 
+## Dashboard pieces
+
+```tsx
+<Stat label="Orders today" value="48" change={{ value: "+12%", trend: "up" }} hint="vs yesterday" />
+<Stat label="Returns" value="6" change={{ value: "+2", trend: "up", positive: "down" }} />   // up is bad here
+<EmptyState icon={<Inbox />} title="No orders yet" description="…" actions={<Button>Add an order</Button>} />
+<Badge tone="success">Delivered</Badge>                                                     // Alert's tones
+<Separator />  <Separator label="or" />  <Separator orientation="vertical" />
+```
+
+## Validation in server actions
+
+`validate` runs the same rule lists as `useForm({ validations })`, without React, so a server action can check values again:
+
+```ts
+import { validate } from "@foundry-kit/ui";
+
+const errors = await validate(
+  values,
+  { email: ["required", "email"], password: ["required", ["minLength", 8]] },
+  messages,
+);
+if (Object.keys(errors).length) return { errors }; // first message per field
+```
+
 ## Tables
 
 `Table.Root`, `Header`, `Body`, `Footer`, `Row`, `Head`, `Cell`, `Caption`: styled parts for simple tables.

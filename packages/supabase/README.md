@@ -79,6 +79,63 @@ await signOut();
 
 Sign-up and password reset report success for emails without an account (or with one), so nobody can find out which emails are registered.
 
+## Ready-made actions and forms
+
+`createServerAuth(config).actions` has `signIn`, `signUp`, `forgotPassword`, `resetPassword`, `signInWithGoogle` and `signOut`: they check values again on the server, call Supabase, and redirect on success (same-site `next` only). Wrap them in your own server actions:
+
+```ts
+"use server";
+import { actions } from "@/lib/supabase";
+
+export const signInAction = async (values: { email: string; password: string }, next?: string) =>
+  actions.signIn(values, next);
+export const signUpAction = async (values: { email: string; password: string }) => actions.signUp(values);
+// … forgotPassword, resetPassword, signInWithGoogle, signOut
+```
+
+The forms in `@foundry-kit/supabase/ui` (needs `@foundry-kit/ui` and `react-hook-form`) take those actions; every word comes from `labels` (English by default):
+
+```tsx
+import { SignInForm } from "@foundry-kit/supabase/ui";
+
+<Suspense>
+  {/* reads ?next= and ?error= */}
+  <SignInForm action={signInAction} googleAction={googleAction} labels={myLabels} />
+</Suspense>;
+// SignUpForm, ForgotPasswordForm, ResetPasswordForm, GoogleSignInButton
+```
+
+Let Tailwind see their classes: `@source "../../node_modules/@foundry-kit/supabase/dist";` next to the ui one.
+
+Config options for these: `resetPasswordPath` (default "/reset-password") and `passwordMinLength` (default 8; pass the same to `SignUpForm` / `ResetPasswordForm`).
+
+## Auth emails
+
+`@foundry-kit/supabase/emails` builds branded HTML for every auth email from your text, with links to your callback route:
+
+```ts
+// scripts/emails.mts
+import {
+  buildEmailTemplates,
+  projectRefFromUrl,
+  pushEmailTemplates,
+  withCustomHtml,
+  writeEmailTemplates,
+} from "@foundry-kit/supabase/emails";
+
+const templates = withCustomHtml(
+  buildEmailTemplates({ brand: { name: "Acme", primary: "#00866e" }, texts: en.emails }),
+);
+writeEmailTemplates(templates, { config: { projectId: "acme" } }); // supabase/templates/*.html + config.toml
+if (process.argv.includes("--push"))
+  await pushEmailTemplates(templates, {
+    accessToken: process.env.SUPABASE_ACCESS_TOKEN!,
+    projectRef: projectRefFromUrl(process.env.NEXT_PUBLIC_SUPABASE_URL!),
+  });
+```
+
+Hand-written `emails/<name>.html` files replace the generated ones. Free-plan projects created on or after 3 June 2026 need custom SMTP before templates can be changed.
+
 ## 4. Callback route
 
 ```ts

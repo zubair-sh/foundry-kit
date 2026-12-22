@@ -4,7 +4,7 @@ import type { EmailOtpType, Provider, User } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection, NextResponse, type NextRequest } from "next/server";
-import { toAuthErrorCode, type AuthErrorCode, type AuthResult } from "./auth-errors";
+import { toAuthErrorCode, type AuthErrorCode, type AuthFormResult, type AuthResult } from "./auth-errors";
 import { resolved, safePath, type SupabaseConfig } from "./config";
 
 export type AuthCallbackOptions = {
@@ -193,6 +193,63 @@ export function createServerAuth(config: SupabaseConfig) {
     };
   }
 
+  /* ----------------------------------------------------------------------------------------------
+   * Ready-made actions for the auth forms in @foundry-kit/supabase/ui. Wrap each in your own "use server"
+   * function. They check values again (browser checks can be bypassed), and redirect on success.
+   * --------------------------------------------------------------------------------------------*/
+
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const badEmail = (email: unknown) => typeof email !== "string" || !EMAIL.test(email.trim());
+  const shortPassword = (password: unknown) =>
+    typeof password !== "string" || password.length < paths.passwordMinLength;
+
+  const actions = {
+    /** Email and password sign-in, then `next` (same-site only) or homePath. */
+    async signIn(values: { email: string; password: string }, next?: string): Promise<AuthFormResult> {
+      if (badEmail(values.email)) return { fieldErrors: { email: true } };
+      // No length rule here: it applies to new passwords, not existing accounts.
+      if (!values.password) return { error: "invalid_credentials" };
+      const { error } = await signInWithPassword({ email: values.email.trim(), password: values.password });
+      if (error) return { error };
+      redirect(safePath(next, paths.homePath));
+    },
+    /** Creates the account; `needsConfirmation` while Supabase emails a confirmation link. */
+    async signUp(values: { email: string; password: string }): Promise<AuthFormResult> {
+      const fieldErrors: AuthFormResult["fieldErrors"] = {};
+      if (badEmail(values.email)) fieldErrors.email = true;
+      if (shortPassword(values.password)) fieldErrors.password = true;
+      if (fieldErrors.email || fieldErrors.password) return { fieldErrors };
+      const { error, needsConfirmation } = await signUp({ email: values.email.trim(), password: values.password });
+      if (error) return { error };
+      // With email confirmation off, the new user is already signed in.
+      if (!needsConfirmation) redirect(paths.homePath);
+      return { needsConfirmation: true };
+    },
+    /** Emails a reset link that opens resetPasswordPath signed in. */
+    async forgotPassword(values: { email: string }): Promise<AuthFormResult> {
+      if (badEmail(values.email)) return { fieldErrors: { email: true } };
+      const { error } = await sendPasswordReset(values.email.trim(), { redirectTo: paths.resetPasswordPath });
+      return { error };
+    },
+    /** Sets the new password for the user the reset link signed in, then homePath. */
+    async resetPassword(values: { password: string }): Promise<AuthFormResult> {
+      if (shortPassword(values.password)) return { fieldErrors: { password: true } };
+      // Without a session (expired or reused link) there is nobody to update.
+      if (!(await getUser())) return { error: "link_invalid" };
+      const { error } = await updatePassword(values.password);
+      if (error) return { error };
+      redirect(paths.homePath);
+    },
+    /** Redirects to Google; returns only on failure. */
+    async signInWithGoogle(next?: string): Promise<AuthFormResult> {
+      return signInWithOAuth("google", { redirectTo: safePath(next, paths.homePath) });
+    },
+    async signOut(): Promise<void> {
+      await signOut();
+      redirect(paths.loginPath);
+    },
+  };
+
   return {
     createClient,
     getUser,
@@ -204,6 +261,7 @@ export function createServerAuth(config: SupabaseConfig) {
     updatePassword,
     signInWithOAuth,
     authCallback,
+    actions,
   };
 }
 
@@ -214,5 +272,5 @@ function requestOrigin(request: NextRequest) {
   return request.nextUrl.origin;
 }
 
-export { toAuthErrorCode, type AuthErrorCode, type AuthResult } from "./auth-errors";
+export { toAuthErrorCode, type AuthErrorCode, type AuthFormResult, type AuthResult } from "./auth-errors";
 export type { SupabaseConfig } from "./config";

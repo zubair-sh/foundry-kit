@@ -122,6 +122,9 @@ importers:
 
   packages/supabase:
     dependencies:
+      '@foundry-kit/utils':
+        specifier: workspace:^
+        version: link:../utils
       '@supabase/ssr':
         specifier: ^0.12.7
         version: 0.12.7(@supabase/supabase-js@2.121.0)
@@ -132,15 +135,24 @@ importers:
       '@foundry-kit/config':
         specifier: workspace:*
         version: link:../config
+      '@foundry-kit/ui':
+        specifier: workspace:^
+        version: link:../ui
+      '@types/node':
+        specifier: ^20.19.43
+        version: 20.19.43
       '@types/react':
         specifier: ^19.3.3
         version: 19.3.3
       next:
         specifier: 16.5.3
-        version: 16.5.3(@babel/core@7.29.17)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 16.5.3(@babel/core@7.29.17)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
+      react-hook-form:
+        specifier: ^7.93.0
+        version: 7.93.0(@types/react@19.3.3)(react@19.3.1)
       tsup:
         specifier: ^8.5.1
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.23)(typescript@5.9.3)(yaml@2.9.1)
@@ -7216,7 +7228,7 @@ snapshots:
       - '@types/node'
       - babel-plugin-macros
 
-  next@16.5.3(@babel/core@7.29.17)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  next@16.5.3(@babel/core@7.29.17)(@types/node@20.19.43)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@next/env': 16.5.3
       '@next/safe-image-optimization': 0.0.5

@@ -7,3 +7,5 @@ Framework-free helpers that run on server and client.
 - `formatNumber`, `formatDate`, `formatRelative`, `formatBytes`
 - `slugify`, `initials`, `truncate`
 - `Result<T, E>`, `tryCatch(promise)`, `assertNever`
+
+`interpolate("Sent to {email}", { email })` fills `{name}` placeholders in translated messages; unknown placeholders stay as they are.

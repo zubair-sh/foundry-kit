@@ -12,6 +12,10 @@ export type SupabaseConfig = {
   homePath?: string;
   /** Route that runs `authCallback` (default "/auth/callback"). */
   callbackPath?: string;
+  /** Page the password-reset email opens (default "/reset-password"). */
+  resetPasswordPath?: string;
+  /** Minimum length for new passwords (default 8). Match it in Supabase → Authentication → Policies. */
+  passwordMinLength?: number;
 };
 
 /** Typed config for `<SupabaseProvider>`, `createServerAuth` and `createAuthProxy`. Fails early if url or key is empty. */
@@ -26,6 +30,8 @@ export const resolved = (config: SupabaseConfig) => ({
   loginPath: config.loginPath ?? "/login",
   homePath: config.homePath ?? "/dashboard",
   callbackPath: config.callbackPath ?? "/auth/callback",
+  resetPasswordPath: config.resetPasswordPath ?? "/reset-password",
+  passwordMinLength: config.passwordMinLength ?? 8,
 });
 
 /** Only same-site paths ("/dashboard"), never "//evil.com" or "https://…", so links can't redirect elsewhere. */

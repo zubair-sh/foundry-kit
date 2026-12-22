@@ -1,7 +1,7 @@
 {
   "name": "@foundry-kit/supabase",
   "version": "0.1.1",
-  "description": "Supabase for Next.js apps: browser and server clients, session refresh in the proxy, and email, password-reset and Google sign-in helpers.",
+  "description": "Supabase for Next.js apps: browser and server clients, session refresh in the proxy, auth actions and forms, and branded auth email templates.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -26,6 +26,14 @@
     "./proxy": {
       "types": "./dist/proxy.d.ts",
       "import": "./dist/proxy.js"
+    },
+    "./ui": {
+      "types": "./dist/ui.d.ts",
+      "import": "./dist/ui.js"
+    },
+    "./emails": {
+      "types": "./dist/emails.d.ts",
+      "import": "./dist/emails.js"
     }
   },
   "files": [
@@ -42,18 +50,32 @@
     "lint": "eslint ."
   },
   "peerDependencies": {
+    "@foundry-kit/ui": "^0.8.0",
     "next": ">=15.0.0",
-    "react": "^19.0.0"
+    "react": "^19.0.0",
+    "react-hook-form": "^7.55.0"
+  },
+  "peerDependenciesMeta": {
+    "@foundry-kit/ui": {
+      "optional": true
+    },
+    "react-hook-form": {
+      "optional": true
+    }
   },
   "dependencies": {
+    "@foundry-kit/utils": "workspace:^",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0"
   },
   "devDependencies": {
     "@foundry-kit/config": "workspace:*",
+    "@foundry-kit/ui": "workspace:^",
+    "@types/node": "^20.19.43",
     "@types/react": "^19.3.3",
     "next": "16.5.3",
     "react": "^19.3.1",
+    "react-hook-form": "^7.93.0",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3"
   }
