@@ -85,6 +85,68 @@ Full pages (landing, sign-in) and the heading at the top of any page:
 
 `width` ("sm" | "md" | "lg" | "xl" | "full", default "xl") sets the content width of Header, Section, Footer and `Page.Container`. Sections with an `id` clear a sticky header when linked to.
 
+## Tables
+
+`Table.Root`, `Header`, `Body`, `Footer`, `Row`, `Head`, `Cell`, `Caption`: styled parts for simple tables.
+
+### Data table (`@foundry-kit/ui/data-table`)
+
+Search, sortable columns, a Filters dialog (option and date-range filters, shown as removable chips) and pagination, on [TanStack Table](https://tanstack.com/table).
+
+```bash
+pnpm add @tanstack/react-table
+```
+
+```tsx
+import { DataTable, type DataTableColumn } from "@foundry-kit/ui/data-table";
+
+// Define columns outside components so the table doesn't rebuild on every render.
+const columns: DataTableColumn<Order>[] = [
+  { id: "id", header: "Order", sortable: true },
+  {
+    id: "status",
+    header: "Status",
+    searchable: false,
+    filter: { label: "Status", options: statuses },
+    cell: (o) => <StatusBadge status={o.status} />,
+  },
+  {
+    id: "placed",
+    header: "Placed",
+    sortable: true,
+    value: (o) => new Date(o.placed),
+    filter: { type: "date", label: "Placed" },
+  }, // today, yesterday, this week, last week… or a custom range
+  { id: "total", header: "Total", align: "end", sortable: true, cell: (o) => formatMoney(o.total) },
+];
+
+<DataTable data={orders} columns={columns} timeZone="Asia/Karachi" />;
+```
+
+**Server mode**: pass one page and the total, and fetch when the state changes. The state fits in the URL (`?q=ali&sort=-total&status=new&placed=thisWeek&page=2`):
+
+```tsx
+// page.tsx (server)
+const state = parseTableState(await searchParams, { filters: ["status", "placed"] });
+const range = state.filters.placed && resolveDateRange(state.filters.placed, { timeZone: "Asia/Karachi" });
+const { rows, rowCount } = await queryOrders(state, range); // your query: search, filters, sort, page
+
+// orders-table.tsx (client)
+<DataTable
+  mode="server"
+  data={rows}
+  rowCount={rowCount}
+  loading={pending}
+  columns={columns}
+  state={state}
+  onStateChange={(next) =>
+    startTransition(() => router.replace(`?${tableStateToParams(next, { filters: ["status", "placed"] })}`))
+  }
+/>;
+```
+
+`parseTableState`, `tableStateToParams` and `resolveDateRange` (→ `{ from, to }` as "YYYY-MM-DD", both included) come from `@foundry-kit/ui` too and run on the server. All text is in `labels`, English by default.
+
 ## Forms
 
 One component for every field: give `Field` a `type` and it renders the control, with label, hint, error and `aria-*` wired for you.

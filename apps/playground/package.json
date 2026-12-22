@@ -12,6 +12,7 @@
   "dependencies": {
     "@foundry-kit/ui": "workspace:*",
     "@foundry-kit/utils": "workspace:*",
+    "@tanstack/react-table": "^9.3.3",
     "@tiptap/extensions": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
     "@tiptap/react": "^3.35.2",

@@ -50,4 +50,12 @@ export default defineConfig([
     external: [...(shared.external ?? []), /^@tiptap\//],
     esbuildPlugins: [externalClientEntry],
   },
+  // @foundry-kit/ui/data-table: TanStack Table with the kit's UI (optional peer: @tanstack/react-table).
+  {
+    ...shared,
+    entry: { "data-table": "src/data-table.ts" },
+    banner: { js: '"use client";' },
+    external: [...(shared.external ?? []), /^@tanstack\//],
+    esbuildPlugins: [externalClientEntry],
+  },
 ]);

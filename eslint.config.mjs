@@ -24,7 +24,12 @@ export default defineConfig([
   // (./form, ./editor) may import the client entry; components import each other from their own files.
   {
     files: ["packages/ui/src/**/*.{ts,tsx}"],
-    ignores: ["packages/ui/src/index.ts", "packages/ui/src/form/**", "packages/ui/src/editor/**"],
+    ignores: [
+      "packages/ui/src/index.ts",
+      "packages/ui/src/form/**",
+      "packages/ui/src/editor/**",
+      "packages/ui/src/data-table/**",
+    ],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -33,7 +38,7 @@ export default defineConfig([
             {
               regex: "(^|/)client$",
               message:
-                "Only src/index.ts, src/form/ and src/editor/ import the client entry. Import the part from its own file.",
+                "Only src/index.ts, src/form/, src/editor/ and src/data-table/ import the client entry. Import the part from its own file.",
             },
           ],
         },

@@ -34,6 +34,14 @@ import {
   DashboardMain,
   DashboardRoot,
   PageActions,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRoot,
+  TableRow,
   PageContainer,
   PageDescription,
   PageFooter,
@@ -148,6 +156,17 @@ export const Card = {
   Action: CardAction,
   Content: CardContent,
   Footer: CardFooter,
+};
+
+export const Table = {
+  Root: TableRoot,
+  Header: TableHeader,
+  Body: TableBody,
+  Footer: TableFooter,
+  Row: TableRow,
+  Head: TableHead,
+  Cell: TableCell,
+  Caption: TableCaption,
 };
 
 export const Page = {
@@ -344,3 +363,21 @@ export type {
 
 // Theme helpers: plain functions, callable from server files.
 export { defineTheme, themeCss, type FoundryTheme, type ThemeColor, type ThemeColorName } from "./theme/define-theme";
+
+// Data table state in the URL: plain functions, callable from server files (e.g. a page reading searchParams).
+export {
+  customDateRange,
+  dateIn,
+  datePresets,
+  defaultTableState,
+  isInDateRange,
+  parseTableState,
+  resolveDateRange,
+  tableStateToParams,
+  todayIn,
+  type DataTableState,
+  type DatePreset,
+  type DateRange,
+  type DateRangeOptions,
+  type TableParamsOptions,
+} from "./data/table-state";
