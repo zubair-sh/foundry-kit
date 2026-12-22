@@ -1,6 +1,6 @@
 {
   "name": "@foundry-kit/ui",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Theme, components, form bindings (./form) and rich text editor (./editor) for foundry-kit apps.",
   "license": "MIT",
   "repository": {
