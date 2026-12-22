@@ -42,3 +42,12 @@ export function toAuthErrorCode(error: AuthError | null | undefined): AuthErrorC
   }
   return error.status === 429 ? "rate_limited" : "unknown";
 }
+
+/** What the auth actions return to the auth forms (when they don't redirect). */
+export type AuthFormResult = {
+  error?: AuthErrorCode;
+  /** Values the server rejected before calling Supabase (the browser normally catches these first). */
+  fieldErrors?: Partial<Record<"email" | "password", true>>;
+  /** Sign-up succeeded and Supabase emailed a confirmation link. */
+  needsConfirmation?: boolean;
+};
