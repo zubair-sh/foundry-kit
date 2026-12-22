@@ -1,12 +1,13 @@
-import { cn, formatMoney } from "@foundry-kit/utils";
+import { Badge, type BadgeTone } from "@foundry-kit/ui";
+import { formatMoney } from "@foundry-kit/utils";
 import type { DataTableColumn } from "@foundry-kit/ui/data-table";
 import { cityOptions, statusOptions, type Order, type Status } from "./orders";
 
-const statusClasses: Record<Status, string> = {
-  new: "bg-primary/10 text-primary",
-  packed: "bg-warning/15 text-warning",
-  shipped: "bg-secondary text-secondary-foreground",
-  delivered: "bg-success/15 text-success",
+const statusTones: Record<Status, BadgeTone> = {
+  new: "info",
+  packed: "warning",
+  shipped: "neutral",
+  delivered: "success",
 };
 
 /** Defined once, outside components, so the table doesn't rebuild its models on every render. */
@@ -24,11 +25,7 @@ export const orderColumns: DataTableColumn<Order>[] = [
     header: "Status",
     searchable: false,
     filter: { label: "Status", options: statusOptions },
-    cell: (o) => (
-      <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", statusClasses[o.status])}>
-        {statusOptions.find((s) => s.value === o.status)?.label}
-      </span>
-    ),
+    cell: (o) => <Badge tone={statusTones[o.status]}>{statusOptions.find((s) => s.value === o.status)?.label}</Badge>,
   },
   {
     id: "placed",

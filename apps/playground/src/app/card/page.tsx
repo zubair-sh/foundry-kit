@@ -1,4 +1,4 @@
-import { Badge } from "@/components/badge";
+import { Code } from "@/components/code";
 import { Button, Card, Grid, HStack, Stack, Text } from "@foundry-kit/ui";
 import { MoreHorizontal } from "lucide-react";
 import NextLink from "next/link";
@@ -67,7 +67,7 @@ export default function CardPage() {
             </Card.Header>
             <Card.Content>
               <HStack gap="xs">
-                <Badge>asChild</Badge>
+                <Code>asChild</Code>
                 <Text variant="small" tone="muted">
                   Goes to the Dialog page
                 </Text>
