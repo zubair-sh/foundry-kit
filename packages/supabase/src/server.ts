@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import type { EmailOtpType, Provider, User } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { NextResponse, type NextRequest } from "next/server";
+import { connection, NextResponse, type NextRequest } from "next/server";
 import { toAuthErrorCode, type AuthErrorCode, type AuthResult } from "./auth-errors";
 import { resolved, safePath, type SupabaseConfig } from "./config";
 
@@ -30,6 +30,9 @@ export function createServerAuth(config: SupabaseConfig) {
 
   /** Supabase client bound to this request's cookies. Create one per request; don't share it. */
   async function createClient() {
+    // A session belongs to one request: never prerender it. Supabase also reads the clock to check expiry,
+    // which Cache Components rejects during prerendering (and cookies() alone doesn't defer with partial prefetching).
+    await connection();
     const cookieStore = await cookies();
     return createServerClient(config.url, config.key, {
       cookies: {

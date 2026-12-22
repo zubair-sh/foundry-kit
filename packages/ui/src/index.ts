@@ -250,7 +250,7 @@ export {
   withField,
 } from "./client";
 // Feedback
-export { alertDialog, AlertDialogHost, toast, Toaster } from "./client";
+export { alertDialog, AlertDialogHost, Badge, toast, Toaster } from "./client";
 // Theme
 export {
   DirectionProvider,
@@ -350,6 +350,9 @@ export type {
   TextFieldType,
   SwitchProps,
   TextareaProps,
+  // Feedback
+  BadgeProps,
+  BadgeTone,
   // Theme
   FoundryProviderProps,
   TextDirection,

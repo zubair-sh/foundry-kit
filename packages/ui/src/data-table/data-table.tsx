@@ -149,7 +149,7 @@ const alignClasses = { start: "text-start", center: "text-center", end: "text-en
  *   data={orders}
  *   columns={[
  *     { id: "id", header: "Order", sortable: true },
- *     { id: "status", header: "Status", cell: (o) => <Badge>{o.status}</Badge>,
+ *     { id: "status", header: "Status", cell: (o) => <Badge tone={toneFor(o.status)}>{o.status}</Badge>,
  *       filter: { label: "Status", options: statuses } },
  *     { id: "total", header: "Total", align: "end", sortable: true, cell: (o) => formatMoney(o.total) },
  *   ]}

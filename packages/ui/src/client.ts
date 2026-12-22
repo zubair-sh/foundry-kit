@@ -44,6 +44,7 @@ export * from "./disclosure/accordion";
 
 // Feedback
 export * from "./feedback/alert";
+export * from "./feedback/badge";
 export * from "./feedback/alert-dialog";
 export * from "./feedback/banner";
 export * from "./feedback/toast";
