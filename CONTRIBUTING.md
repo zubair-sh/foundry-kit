@@ -52,6 +52,8 @@ Adding a compound component:
 
 - **Form controls** accept `label`, `hint` and `error` and render through `withField`, so `<Input label="…" />` and `<Field label="…"><Input /></Field>` behave the same. Read ids and `aria-*` from `useFieldControl`; never ask callers to repeat an `id`.
 
+- **Subpath entries** (`@foundry-kit/ui/form`, `@foundry-kit/ui/editor`) import the rest of the kit only from `../client`, so they share one copy of every component and React context with the main entry. Their own libraries (react-hook-form, Tiptap) are optional peer dependencies and must never be imported from the main entry.
+
 ## Source layout
 
 ```
@@ -61,6 +63,8 @@ packages/ui/src/
 ├─ navigation/   link, breadcrumb
 ├─ media/        icon
 ├─ forms/        button, field (+ context), input and typed inputs, select, checkbox, radio, switch, file
+├─ form/         React Hook Form bindings and useForm validations (entry: src/form.ts → @foundry-kit/ui/form)
+├─ editor/       rich text editor (entry: src/editor.ts → @foundry-kit/ui/editor)
 ├─ disclosure/   accordion
 ├─ feedback/     alert, banner, toast
 ├─ overlays/     dialog, drawer

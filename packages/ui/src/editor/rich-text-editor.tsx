@@ -1,4 +1,4 @@
-import { Button, useFieldContext, useFieldControl, withField, type FieldShorthandProps } from "@foundry-kit/ui";
+import { Button, useFieldContext, useFieldControl, withField, type FieldShorthandProps } from "../client";
 import { cn } from "@foundry-kit/utils";
 import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";

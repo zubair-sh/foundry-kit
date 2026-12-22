@@ -1,6 +1,6 @@
 "use client";
 
-import { Form, FormField, useForm } from "@foundry-kit/form";
+import { Form, FormField, useForm } from "@foundry-kit/ui/form";
 import { Button, HStack, Stack, Text } from "@foundry-kit/ui";
 import { useState } from "react";
 

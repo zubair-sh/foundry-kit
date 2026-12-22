@@ -1,4 +1,0 @@
-{
-  "extends": "@foundry-kit/config/tsconfig.react-library.json",
-  "include": ["src", "tsup.config.ts"]
-}

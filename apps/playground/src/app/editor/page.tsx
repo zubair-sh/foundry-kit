@@ -1,4 +1,4 @@
-import { RichTextEditor } from "@foundry-kit/editor";
+import { RichTextEditor } from "@foundry-kit/ui/editor";
 import { Grid } from "@foundry-kit/ui";
 import { Demo, Page, PageTitle } from "@/components/demo";
 import { FormDataDemo } from "@/components/form-data-demo";
@@ -8,7 +8,7 @@ export default function EditorPage() {
     <Page>
       <PageTitle
         title="Rich text editor"
-        description="@foundry-kit/editor (Tiptap). Reads and writes HTML; works in Field, with React Hook Form, and with plain forms via name."
+        description="@foundry-kit/ui/editor (Tiptap). Reads and writes HTML; works in Field, with React Hook Form, and with plain forms via name."
       />
 
       <Demo title="With label, hint and placeholder">

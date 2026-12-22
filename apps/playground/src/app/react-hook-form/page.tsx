@@ -8,7 +8,7 @@ export default function ReactHookFormPage() {
     <Page>
       <PageTitle
         title="Forms with validation"
-        description="@foundry-kit/form: useForm with rule lists per field (validations). Required fields get the asterisk automatically. Submit empty to see the messages."
+        description="@foundry-kit/ui/form: useForm with rule lists per field (validations). Required fields get the asterisk automatically. Submit empty to see the messages."
       />
       <Demo title='useForm({ validations }): rules like ["required", "email"]'>
         <OrderForm />

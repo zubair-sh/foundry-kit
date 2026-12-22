@@ -9,8 +9,11 @@ import {
   NumberInput,
   PasswordInput,
   PhoneInput,
-  RadioGroup,
-  Select,
+  RadioGroupRoot,
+  SelectContent,
+  SelectRoot,
+  SelectTrigger,
+  SelectValue,
   Switch,
   Textarea,
   TimeInput,
@@ -27,7 +30,7 @@ import {
   type SingleCheckboxProps,
   type SwitchProps,
   type TextareaProps,
-} from "@foundry-kit/ui";
+} from "../client";
 import type { ComponentProps, ComponentType, ReactNode } from "react";
 import {
   get,
@@ -115,7 +118,7 @@ export function FormSelect({ name, rules, placeholder, options, triggerProps, ch
   const required = useRequiredByValidations(name);
   const trigger = { ...triggerProps, ref, onBlur };
   return (
-    <Select.Root
+    <SelectRoot
       {...props}
       name={name}
       value={value ?? ""}
@@ -129,13 +132,13 @@ export function FormSelect({ name, rules, placeholder, options, triggerProps, ch
     >
       {options ? null : (
         <>
-          <Select.Trigger {...trigger}>
-            <Select.Value placeholder={placeholder} />
-          </Select.Trigger>
-          <Select.Content>{children}</Select.Content>
+          <SelectTrigger {...trigger}>
+            <SelectValue placeholder={placeholder} />
+          </SelectTrigger>
+          <SelectContent>{children}</SelectContent>
         </>
       )}
-    </Select.Root>
+    </SelectRoot>
   );
 }
 
@@ -152,7 +155,7 @@ export function FormRadioGroup({ name, rules, ...props }: FormRadioGroupProps) {
   const error = useFieldError(name);
   const required = useRequiredByValidations(name);
   return (
-    <RadioGroup.Root
+    <RadioGroupRoot
       {...props}
       disabled={props.disabled ?? disabled}
       ref={ref}
@@ -312,7 +315,7 @@ export type FormFieldComponentProps<C extends AnyControlled> = Named &
     type?: undefined;
     /**
      * Any control that takes `value`, `onChange(value)` and `onBlur`, e.g. `RichTextEditor` from
-     * `@foundry-kit/editor`. Its other props go on FormField too.
+     * `@foundry-kit/ui/editor`. Its other props go on FormField too.
      */
     component: C;
     className?: string;
