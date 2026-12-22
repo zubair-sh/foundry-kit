@@ -8,6 +8,7 @@ export * from "./layout/grid";
 export * from "./layout/card";
 export * from "./layout/dashboard";
 export * from "./layout/page";
+export * from "./layout/separator";
 export * from "./data/table";
 
 // Typography
@@ -45,6 +46,8 @@ export * from "./disclosure/accordion";
 // Feedback
 export * from "./feedback/alert";
 export * from "./feedback/badge";
+export * from "./feedback/empty-state";
+export * from "./data-display/stat";
 export * from "./feedback/alert-dialog";
 export * from "./feedback/banner";
 export * from "./feedback/toast";

@@ -21,6 +21,7 @@ import {
   PanelsTopLeft,
   Table2,
   Tag,
+  Gauge,
 } from "lucide-react";
 
 /** Playground pages, shared by the sidebar and the overview. */
@@ -29,6 +30,7 @@ export const pages = [
   { href: "/layout-primitives", label: "Box, Stack, Grid", icon: <LayoutGrid />, group: "Layout" },
   { href: "/page", label: "Page", icon: <PanelsTopLeft />, group: "Layout" },
   { href: "/card", label: "Card", icon: <CreditCard />, group: "Layout" },
+  { href: "/stat", label: "Stat, EmptyState", icon: <Gauge />, group: "Layout" },
   { href: "/text", label: "Text", icon: <Type />, group: "Layout" },
   { href: "/accordion", label: "Accordion", icon: <ListCollapse />, group: "Components" },
   { href: "/breadcrumb", label: "Breadcrumb", icon: <ChevronsRight />, group: "Components" },
