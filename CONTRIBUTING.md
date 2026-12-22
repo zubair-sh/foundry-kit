@@ -46,6 +46,7 @@ Adding a compound component:
 - **No hard-coded text.** Every visible or accessible string (labels, `aria-label`, close buttons) is a prop with an English default.
 - **RTL-safe.** Use logical utilities (`ms-*`, `pe-*`, `start-*`, `text-start`, `border-s`); flip directional icons with `rtl:-scale-x-100`.
 - **Theme tokens only.** No fixed colors; use `bg-primary`, `text-muted-foreground`, etc.
+- **New theme token?** Add it to `styles.css` (`:root`, `.dark`, `@theme inline`) and to `ThemeColorName` in `theme/define-theme.ts`, so apps can set it with `defineTheme`.
 - **`asChild`** on any part that renders an element an app may want to replace (links, buttons).
 - **Literal class names.** Tailwind scans the compiled package, so every class must appear in full in the source. Build class maps instead of templates (`"md:gap-4"`, not `` `${bp}:gap-${n}` ``).
 - **`data-slot`** on every part, for styling hooks and tests.
