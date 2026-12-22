@@ -1,5 +1,11 @@
 # @foundry-kit/supabase
 
+## 0.2.1
+
+### Patch Changes
+
+- b48af1e: Ship the type declarations for `@foundry-kit/supabase/emails`: the build cleared `dist/` while the other entries were still being written, so `emails.d.ts` was missing from 0.2.0.
+
 ## 0.2.0
 
 ### Minor Changes
