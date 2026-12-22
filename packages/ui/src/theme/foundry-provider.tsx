@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { themeCss, type FoundryTheme } from "./define-theme";
 import { DirectionProvider, type TextDirection } from "./direction-provider";
-import { ThemeProvider, type ThemeProviderProps } from "./theme-provider";
+import { ThemeProvider } from "./theme-provider";
 
 type TextDirectionContextValue = {
   dir: TextDirection;
@@ -23,8 +24,11 @@ export type FoundryProviderProps = {
   /** Initial direction when uncontrolled. Defaults to "ltr". */
   defaultDir?: TextDirection;
   onDirChange?: (dir: TextDirection) => void;
-  /** Options for the theme provider (defaultTheme, storageKey, forcedTheme…). */
-  theme?: Omit<ThemeProviderProps, "children">;
+  /**
+   * Theme overrides (`colors`, `radius`, `font`) and light/dark options (defaultTheme, storageKey, forcedTheme…).
+   * Build it with `defineTheme`; list only what differs from the kit.
+   */
+  theme?: FoundryTheme;
 };
 
 /**
@@ -36,7 +40,7 @@ export function FoundryProvider({
   dir: dirProp,
   defaultDir = "ltr",
   onDirChange,
-  theme,
+  theme: { colors, radius, font, ...themeOptions } = {},
 }: FoundryProviderProps) {
   const [dirState, setDirState] = useState<TextDirection>(defaultDir);
   const dir = dirProp ?? dirState;
@@ -55,9 +59,16 @@ export function FoundryProvider({
   }, [dir]);
 
   const value = useMemo(() => ({ dir, setDir }), [dir, setDir]);
+  const css = useMemo(() => themeCss({ colors, radius, font }), [colors, radius, font]);
 
   return (
-    <ThemeProvider {...theme}>
+    <ThemeProvider {...themeOptions}>
+      {/* React hoists this into <head>, also when rendering on the server. */}
+      {css && (
+        <style href="foundry-theme" precedence="default">
+          {css}
+        </style>
+      )}
       <TextDirectionContext.Provider value={value}>
         <DirectionProvider dir={dir}>{children}</DirectionProvider>
       </TextDirectionContext.Provider>

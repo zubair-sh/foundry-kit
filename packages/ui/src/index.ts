@@ -309,3 +309,6 @@ export type {
   Responsive,
   Space,
 } from "./client";
+
+// Theme helpers: plain functions, callable from server files.
+export { defineTheme, themeCss, type FoundryTheme, type ThemeColor, type ThemeColorName } from "./theme/define-theme";

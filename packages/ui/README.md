@@ -16,7 +16,31 @@ pnpm add @foundry-kit/ui
 import { Button, Drawer, Field, FoundryProvider, Input, ThemeToggle } from "@foundry-kit/ui";
 ```
 
-Restyle by overriding CSS variables such as `--primary`, `--radius` or `--app-font-sans`. Components contain no built-in text: pass translated labels as props.
+Components contain no built-in text: pass translated labels as props.
+
+## Theming
+
+List only what differs from the kit, and pass it to the provider:
+
+```ts
+// src/theme.ts
+import { defineTheme } from "@foundry-kit/ui";
+
+const brand = { light: "oklch(0.55 0.13 175)", dark: "oklch(0.72 0.13 175)" };
+
+export const theme = defineTheme({
+  colors: { primary: brand, ring: brand }, // a value per mode, or one string for both
+  radius: "0.5rem",
+  font: "var(--font-geist-sans)", // e.g. a next/font variable
+  storageKey: "my-app-theme", // light/dark options: defaultTheme, forcedTheme, enableSystem…
+});
+```
+
+```tsx
+<FoundryProvider theme={theme}>{children}</FoundryProvider>
+```
+
+Color names: `background`, `foreground`, `card`, `cardForeground`, `popover`, `popoverForeground`, `primary`, `primaryForeground`, `secondary`, `secondaryForeground`, `muted`, `mutedForeground`, `accent`, `accentForeground`, `destructive`, `success`, `warning`, `border`, `input`, `ring`. The provider writes them as CSS variables (`primaryForeground` → `--primary-foreground`) in `<head>`; overriding those variables in your own CSS still works too. `themeCss(theme)` returns the same CSS for use outside React.
 
 ## Layout and text
 
