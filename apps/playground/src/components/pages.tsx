@@ -18,12 +18,14 @@ import {
   TextCursorInput,
   Type,
   Wrench,
+  PanelsTopLeft,
 } from "lucide-react";
 
 /** Playground pages, shared by the sidebar and the overview. */
 export const pages = [
   { href: "/", label: "Overview", icon: <Home />, group: "Start" },
   { href: "/layout-primitives", label: "Box, Stack, Grid", icon: <LayoutGrid />, group: "Layout" },
+  { href: "/page", label: "Page", icon: <PanelsTopLeft />, group: "Layout" },
   { href: "/card", label: "Card", icon: <CreditCard />, group: "Layout" },
   { href: "/text", label: "Text", icon: <Type />, group: "Layout" },
   { href: "/accordion", label: "Accordion", icon: <ListCollapse />, group: "Components" },

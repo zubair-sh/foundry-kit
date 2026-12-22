@@ -1,13 +1,13 @@
-import { Card, Stack, Text } from "@foundry-kit/ui";
+import { Card, Page as KitPage, Stack } from "@foundry-kit/ui";
 import type { ReactNode } from "react";
 
-/** Page heading used by every playground page. */
+/** Page heading used by every playground page (the kit's Page.Heading). */
 export function PageTitle({ title, description }: { title: string; description?: string }) {
   return (
-    <Stack gap="xs">
-      <Text variant="h2">{title}</Text>
-      {description && <Text tone="muted">{description}</Text>}
-    </Stack>
+    <KitPage.Heading>
+      <KitPage.Title>{title}</KitPage.Title>
+      {description && <KitPage.Description>{description}</KitPage.Description>}
+    </KitPage.Heading>
   );
 }
 

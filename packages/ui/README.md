@@ -54,6 +54,37 @@ Color names: `background`, `foreground`, `card`, `cardForeground`, `popover`, `p
 
 Spacing scale: `none`, `xs`, `sm`, `md`, `lg`, `xl`, `2xl`. Breakpoints: `base`, `sm`, `md`, `lg`, `xl` (mobile-first).
 
+## Page
+
+Full pages (landing, sign-in) and the heading at the top of any page:
+
+```tsx
+<Page.Root>
+  <Page.Header sticky>
+    <Logo />
+    <Button>Sign in</Button>
+  </Page.Header>
+  <Page.Main>
+    <Page.Section width="md">…hero…</Page.Section>
+    <Page.Section id="features" tone="muted" bordered>…</Page.Section>
+  </Page.Main>
+  <Page.Footer>…</Page.Footer>
+</Page.Root>
+
+<Page.Root tone="muted">            {/* sign-in: card centered in the space left */}
+  <Page.Header bordered={false} width="full">…</Page.Header>
+  <Page.Main align="center">…</Page.Main>
+</Page.Root>
+
+<Page.Heading>                      {/* any page, dashboard included */}
+  <Page.Title>Orders</Page.Title>
+  <Page.Description>Everything placed today.</Page.Description>
+  <Page.Actions><Button>New order</Button></Page.Actions>
+</Page.Heading>
+```
+
+`width` ("sm" | "md" | "lg" | "xl" | "full", default "xl") sets the content width of Header, Section, Footer and `Page.Container`. Sections with an `id` clear a sticky header when linked to.
+
 ## Forms
 
 One component for every field: give `Field` a `type` and it renders the control, with label, hint, error and `aria-*` wired for you.
