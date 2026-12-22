@@ -1,5 +1,11 @@
 # @foundry-kit/supabase
 
+## 0.1.1
+
+### Patch Changes
+
+- b5b087d: The server client now waits for the request (`connection()`) before reading cookies, so `getUser`, `requireUser` and the auth helpers work in apps with Cache Components and partial prefetching instead of failing with "encountered the unstable value Date.now() while prerendering".
+
 ## 0.1.0
 
 ### Minor Changes
