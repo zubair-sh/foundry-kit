@@ -19,6 +19,7 @@ import {
   Type,
   Wrench,
   PanelsTopLeft,
+  Table2,
 } from "lucide-react";
 
 /** Playground pages, shared by the sidebar and the overview. */
@@ -33,6 +34,7 @@ export const pages = [
   { href: "/link", label: "Link", icon: <Link2 />, group: "Components" },
   { href: "/icon", label: "Icon", icon: <Shapes />, group: "Components" },
   { href: "/button", label: "Button", icon: <MousePointerClick />, group: "Components" },
+  { href: "/data-table", label: "Data table", icon: <Table2 />, group: "Components" },
   { href: "/forms", label: "Forms", icon: <TextCursorInput />, group: "Components" },
   { href: "/react-hook-form", label: "Form validation", icon: <ClipboardCheck />, group: "Components" },
   { href: "/editor", label: "Rich text editor", icon: <PenLine />, group: "Components" },

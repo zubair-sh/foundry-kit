@@ -8,6 +8,7 @@ export * from "./layout/grid";
 export * from "./layout/card";
 export * from "./layout/dashboard";
 export * from "./layout/page";
+export * from "./data/table";
 
 // Typography
 export * from "./typography/text";
