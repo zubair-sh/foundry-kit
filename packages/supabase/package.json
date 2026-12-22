@@ -1,6 +1,6 @@
 {
   "name": "@foundry-kit/supabase",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Supabase for Next.js apps: browser and server clients, session refresh in the proxy, and email, password-reset and Google sign-in helpers.",
   "license": "MIT",
   "repository": {
