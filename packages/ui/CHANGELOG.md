@@ -1,0 +1,25 @@
+# @foundry-kit/ui
+
+## 0.2.0
+
+### Minor Changes
+
+- ae93862: Add `Accordion` (`Root`, `Item`, `Trigger`, `Content`) on Radix Accordion: single or multiple open, animated height, rotating chevron, and `plain`, `contained` and `separated` variants.
+- ae93862: Add `alertDialog` (SweetAlert-style): `alertDialog.success/error/warning/info(title)` and `alertDialog.confirm({...})` return a promise that resolves to `true` (confirmed) or `false` (cancelled). Large animated tone icon, destructive confirms, async `onConfirm` with a spinner and inline error, queued one at a time. Render `<AlertDialogHost />` once; translate default labels with its `labels` prop.
+- ae93862: Add `Breadcrumb` (`Root`, `List`, `Item`, `Link`, `Page`, `Separator`, `Ellipsis`; RTL-aware chevrons, router-agnostic links) and `Card` (`Root`, `Header`, `Title`, `Description`, `Action`, `Content`, `Footer`; `asChild` for clickable cards).
+- 3fa08bb: Add the dashboard layout: `Dashboard` (`Root`, `Inset`, `Header`, `Main`) and `Sidebar` (`Root`, `Header`, `Content`, `Footer`, `Group`, `Nav`, `NavItem`, `Trigger`), collapsible on desktop and a drawer on mobile. Router-agnostic via `asChild`; RTL-aware; all labels are props. Compound components are namespaces that work in Server and Client Components.
+- 9c29000: Add FoundryProvider (theme + text direction in one provider) with useTextDirection, plus DirectionProvider and useDirection so Radix-based components follow the app's reading direction (LTR/RTL).
+- 3fa08bb: Add `Drawer` (`Drawer.Root`, `Trigger`, `Content`, `Header`, `Body`, `Footer`, `Title`, `Description`, `Close`, `Overlay`): a panel that slides in from start, end, top or bottom, built on Radix Dialog. Start and end flip in RTL.
+- ae93862: Add feedback and dialog components: `Alert` (`Root`, `Title`, `Description`, `Actions`; five tones with default icons), `Banner` (`Root`, `Content`, `Actions`, `Close`; dismissible, controlled or not), `Toaster` + `toast()` (sonner, themed, RTL-aware) and `Dialog` (`Root`, `Trigger`, `Content`, `Header`, `Body`, `Footer`, `Title`, `Description`, `Close`; four sizes, fixed header and footer with a scrolling body, `closeOnOutsideClick` and `closeOnEscape` options).
+- 3fa08bb: Add layout and typography primitives: Box, Stack (plus HStack and VStack), Grid (plus GridItem) and Text. Spacing, direction, columns and spans accept responsive values such as `{ base: 1, md: 3 }`.
+- 9c29000: Add `Link` (variants, underline styles, `external` with safe `rel`, router-agnostic via `asChild`) and `Icon` (theme sizes and tones, `flipRtl` for directional icons, decorative by default or labelled for screen readers).
+- ae93862: Button: add `startIcon` and `endIcon` props (also with `asChild`), and `icon-sm` and `icon-lg` sizes for icon-only buttons alongside `icon`. Buttons with an icon get balanced padding.
+- e08ee98: Form controls take `label`, `hint` and `error` directly (`<Input label="Full name" hint="…" />`) and wrap themselves in a `Field`; `Field` is still available for custom layouts. `Checkbox` and `Switch` accept `error`. `withField` is exported for building controls with the same shorthand.
+- e08ee98: `<Field type="…">` renders the matching control (text, email, search, url, password, tel, number, date, time, datetime, textarea, select, radio, checkbox, switch, file); without `type` it still wraps custom children. `Select.Root`, `RadioGroup.Root` and `Checkbox` accept `options` (`{ value, label, description?, disabled? }[]`); `Checkbox` with `options` is a group whose value is a `string[]` (also exported as `CheckboxGroup`).
+- e08ee98: Add form fields: `NumberInput` (stepper), `PasswordInput` (show/hide), `PhoneInput` (country code, LTR), `DateInput`, `TimeInput`, `DateTimeInput` (native pickers), `Textarea` (`autoResize`), `Select` namespace (Radix), `Checkbox` (indeterminate), `RadioGroup` namespace, `Switch` (RTL-aware) and `FileInput` (drag and drop, single or multiple, type/size/count limits, submits with forms). `Input` gains `start`/`end` slots and keeps emails, phones, URLs and numbers left-to-right. `Field` now wires its control automatically (id, aria-describedby, aria-invalid, required, disabled), makes `id` optional and adds `required` and `disabled`. Dark mode sets `color-scheme: dark` for native pickers.
+- e08ee98: Sidebar.Group: add `collapsible` (with `defaultOpen`, or controlled `open`/`onOpenChange`) so users can expand and collapse groups by their label. Animated, keyboard accessible, and always fully expanded when the sidebar is collapsed to icons.
+
+### Patch Changes
+
+- Updated dependencies [e08ee98]
+  - @foundry-kit/utils@0.2.0
