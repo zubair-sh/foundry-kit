@@ -1,7 +1,7 @@
 "use client";
 
-import { RichTextEditor } from "@foundry-kit/editor";
-import { Form, FormField, useForm, type Validations } from "@foundry-kit/form";
+import { RichTextEditor } from "@foundry-kit/ui/editor";
+import { Form, FormField, useForm, type Validations } from "@foundry-kit/ui/form";
 import { Button, Grid, HStack, Stack, Text, type Option } from "@foundry-kit/ui";
 import { useState } from "react";
 

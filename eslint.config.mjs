@@ -20,10 +20,11 @@ export default defineConfig([
       "no-console": ["warn", { allow: ["warn", "error"] }],
     },
   },
-  // Compound-component rule (CONTRIBUTING.md): only the server-safe entry may import the client entry.
+  // Compound-component rule (CONTRIBUTING.md): only the server-safe entry and the subpath entries
+  // (./form, ./editor) may import the client entry; components import each other from their own files.
   {
     files: ["packages/ui/src/**/*.{ts,tsx}"],
-    ignores: ["packages/ui/src/index.ts"],
+    ignores: ["packages/ui/src/index.ts", "packages/ui/src/form/**", "packages/ui/src/editor/**"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -31,7 +32,8 @@ export default defineConfig([
           patterns: [
             {
               regex: "(^|/)client$",
-              message: "Only src/index.ts imports the client entry. Import the part from its own file.",
+              message:
+                "Only src/index.ts, src/form/ and src/editor/ import the client entry. Import the part from its own file.",
             },
           ],
         },
