@@ -7,6 +7,7 @@ export * from "./layout/stack";
 export * from "./layout/grid";
 export * from "./layout/card";
 export * from "./layout/dashboard";
+export * from "./layout/page";
 
 // Typography
 export * from "./typography/text";

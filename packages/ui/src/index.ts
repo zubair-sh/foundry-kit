@@ -33,6 +33,16 @@ import {
   DashboardInset,
   DashboardMain,
   DashboardRoot,
+  PageActions,
+  PageContainer,
+  PageDescription,
+  PageFooter,
+  PageHeader,
+  PageHeading,
+  PageMain,
+  PageRoot,
+  PageSection,
+  PageTitle,
   DialogBody,
   DialogClose,
   DialogContent,
@@ -140,6 +150,19 @@ export const Card = {
   Footer: CardFooter,
 };
 
+export const Page = {
+  Root: PageRoot,
+  Header: PageHeader,
+  Main: PageMain,
+  Section: PageSection,
+  Footer: PageFooter,
+  Container: PageContainer,
+  Heading: PageHeading,
+  Title: PageTitle,
+  Description: PageDescription,
+  Actions: PageActions,
+};
+
 export const Dashboard = {
   Root: DashboardRoot,
   Inset: DashboardInset,
@@ -239,6 +262,15 @@ export type {
   StackDirection,
   StackJustify,
   StackProps,
+  // Page
+  PageContainerProps,
+  PageFooterProps,
+  PageHeaderProps,
+  PageMainProps,
+  PageRootProps,
+  PageSectionProps,
+  PageTitleProps,
+  PageWidth,
   // Dashboard + sidebar
   DashboardRootProps,
   SidebarGroupProps,
