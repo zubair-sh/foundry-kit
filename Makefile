@@ -1,4 +1,4 @@
-.PHONY: help i dev build typecheck lint format check changeset clean
+.PHONY: help i dev build typecheck lint test format check changeset clean
 
 help: ## Show available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -18,13 +18,17 @@ typecheck: ## Type-check everything
 lint: ## Lint everything (make lint FIX=1 to auto-fix)
 	pnpm $(if $(FIX),lint:fix,lint)
 
+test: ## Run the tests
+	pnpm test
+
 format: ## Format all files with Prettier
 	pnpm format
 
-check: ## Run everything CI runs: format check, lint, typecheck, build
+check: ## Run everything CI runs: format check, lint, typecheck, test, build
 	pnpm format:check
 	pnpm lint
 	pnpm typecheck
+	pnpm test
 	pnpm build
 
 changeset: ## Describe a change for the next release

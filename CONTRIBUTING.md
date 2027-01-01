@@ -77,6 +77,6 @@ packages/ui/src/
 
 ## Workflow
 
-- `make check` runs what CI runs: format check, lint, typecheck, build.
+- `make check` runs what CI runs: format check, lint, typecheck, test, build.
 - Check new components in the playground in light, dark and RTL.
 - Run `make changeset` for every change to a published package.

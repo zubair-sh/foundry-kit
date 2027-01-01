@@ -1,9 +1,10 @@
 // @foundry-kit/supabase/server: Supabase in Server Components, server actions and route handlers (Next.js).
 import { createServerClient } from "@supabase/ssr";
-import type { EmailOtpType, Provider, User } from "@supabase/supabase-js";
+import type { AuthError, EmailOtpType, Provider, User } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection, NextResponse, type NextRequest } from "next/server";
+import { cache } from "react";
 import { toAuthErrorCode, type AuthErrorCode, type AuthFormResult, type AuthResult } from "./auth-errors";
 import { resolved, safePath, type SupabaseConfig } from "./config";
 
@@ -48,12 +49,12 @@ export function createServerAuth(config: SupabaseConfig) {
     });
   }
 
-  /** The signed-in user (checked with Supabase), or null. */
-  async function getUser(): Promise<User | null> {
+  /** The signed-in user (checked with Supabase), or null. Asks Supabase once per render, however often it's called. */
+  const getUser = cache(async (): Promise<User | null> => {
     const supabase = await createClient();
     const { data } = await supabase.auth.getUser();
     return data.user;
-  }
+  });
 
   /** The signed-in user; otherwise redirects to `loginPath` (default "/login"). Use at the top of protected pages. */
   async function requireUser(loginPath = paths.loginPath): Promise<User> {
@@ -105,18 +106,25 @@ export function createServerAuth(config: SupabaseConfig) {
       password: credentials.password,
       options: { data: credentials.data, emailRedirectTo: await callbackUrl(redirectTo) },
     });
+    // The link was sent moments ago. Registered emails never get this error, so showing it would reveal which are.
+    if (isResendCooldown(error)) return { needsConfirmation: true };
     return { error: toAuthErrorCode(error), needsConfirmation: !error && !data.session };
   }
 
-  async function signOut(): Promise<AuthResult> {
+  /**
+   * Signs out this device, even when Supabase can't be reached. Pass `{ scope: "global" }` to sign out everywhere;
+   * that needs Supabase, so check `error`.
+   */
+  async function signOut({ scope = "local" }: { scope?: "local" | "global" | "others" } = {}): Promise<AuthResult> {
     const supabase = await createClient();
-    const { error } = await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope });
     return { error: toAuthErrorCode(error) };
   }
 
   /**
    * Emails a password-reset link. It signs the user in and opens `redirectTo` (default "/reset-password"),
-   * where `updatePassword` sets the new password. Succeeds for unknown emails too, so nobody can probe accounts.
+   * where `updatePassword` sets the new password. Succeeds for unknown emails too, so nobody can probe accounts;
+   * failures that only happen for registered emails (resend limit, mail server errors) are logged, not returned.
    */
   async function sendPasswordReset(
     email: string,
@@ -126,6 +134,10 @@ export function createServerAuth(config: SupabaseConfig) {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: await callbackUrl(redirectTo),
     });
+    if (error && !failsForEveryEmail(error)) {
+      console.error(`[@foundry-kit/supabase] Password reset email not sent: ${error.code ?? error.status}`);
+      return {};
+    }
     return { error: toAuthErrorCode(error) };
   }
 
@@ -166,16 +178,23 @@ export function createServerAuth(config: SupabaseConfig) {
    * ```
    *
    * Handles OAuth and email-link codes (`?code=`) and email templates that send `?token_hash=&type=`,
-   * then redirects to the link's `next` path (same-site paths only).
+   * then redirects to the link's `next` path (same-site paths only). With `confirmPath` in the config, token_hash
+   * links go to that page first and are verified by `actions.confirmLink`.
    */
   function authCallback({ fallback = paths.homePath, errorPath = paths.loginPath }: AuthCallbackOptions = {}) {
     return async function GET(request: NextRequest) {
       const { searchParams } = request.nextUrl;
       const origin = requestOrigin(request);
-      const next = safePath(searchParams.get("next"), fallback);
+      const next = safePath(nextFromRedirectTo(searchParams.get("redirect_to")) ?? searchParams.get("next"), fallback);
       const code = searchParams.get("code");
       const tokenHash = searchParams.get("token_hash");
-      const type = searchParams.get("type") as EmailOtpType | null;
+      const type = emailOtpType(searchParams.get("type"));
+
+      if (!code && tokenHash && type && paths.confirmPath) {
+        const confirm = new URL(paths.confirmPath, origin);
+        confirm.search = new URLSearchParams({ token_hash: tokenHash, type, next }).toString();
+        return NextResponse.redirect(confirm);
+      }
 
       let error: AuthErrorCode | undefined = "link_invalid";
       if (code || (tokenHash && type)) {
@@ -213,16 +232,20 @@ export function createServerAuth(config: SupabaseConfig) {
       if (error) return { error };
       redirect(safePath(next, paths.homePath));
     },
-    /** Creates the account; `needsConfirmation` while Supabase emails a confirmation link. */
-    async signUp(values: { email: string; password: string }): Promise<AuthFormResult> {
+    /** Creates the account; `needsConfirmation` while Supabase emails a link that opens `next` (same-site) or homePath. */
+    async signUp(values: { email: string; password: string }, next?: string): Promise<AuthFormResult> {
+      const redirectTo = safePath(next, paths.homePath);
       const fieldErrors: AuthFormResult["fieldErrors"] = {};
       if (badEmail(values.email)) fieldErrors.email = true;
       if (shortPassword(values.password)) fieldErrors.password = true;
       if (fieldErrors.email || fieldErrors.password) return { fieldErrors };
-      const { error, needsConfirmation } = await signUp({ email: values.email.trim(), password: values.password });
+      const { error, needsConfirmation } = await signUp(
+        { email: values.email.trim(), password: values.password },
+        { redirectTo },
+      );
       if (error) return { error };
       // With email confirmation off, the new user is already signed in.
-      if (!needsConfirmation) redirect(paths.homePath);
+      if (!needsConfirmation) redirect(redirectTo);
       return { needsConfirmation: true };
     },
     /** Emails a reset link that opens resetPasswordPath signed in. */
@@ -230,6 +253,15 @@ export function createServerAuth(config: SupabaseConfig) {
       if (badEmail(values.email)) return { fieldErrors: { email: true } };
       const { error } = await sendPasswordReset(values.email.trim(), { redirectTo: paths.resetPasswordPath });
       return { error };
+    },
+    /** Verifies an email link's token when the person presses the button on `confirmPath`, then `next` or homePath. */
+    async confirmLink(values: { tokenHash: string; type: string }, next?: string): Promise<AuthFormResult> {
+      const type = emailOtpType(values.type);
+      if (!type || typeof values.tokenHash !== "string" || !values.tokenHash) return { error: "link_invalid" };
+      const supabase = await createClient();
+      const { error } = await supabase.auth.verifyOtp({ type, token_hash: values.tokenHash });
+      if (error) return { error: toAuthErrorCode(error) };
+      redirect(safePath(next, paths.homePath));
     },
     /** Sets the new password for the user the reset link signed in, then homePath. */
     async resetPassword(values: { password: string }): Promise<AuthFormResult> {
@@ -244,6 +276,7 @@ export function createServerAuth(config: SupabaseConfig) {
     async signInWithGoogle(next?: string): Promise<AuthFormResult> {
       return signInWithOAuth("google", { redirectTo: safePath(next, paths.homePath) });
     },
+    /** Signs out this device, then loginPath. */
     async signOut(): Promise<void> {
       await signOut();
       redirect(paths.loginPath);
@@ -264,6 +297,25 @@ export function createServerAuth(config: SupabaseConfig) {
     actions,
   };
 }
+
+const EMAIL_OTP_TYPES: readonly string[] = ["email", "signup", "recovery", "magiclink", "email_change", "invite"];
+
+const emailOtpType = (type: unknown) =>
+  typeof type === "string" && EMAIL_OTP_TYPES.includes(type) ? (type as EmailOtpType) : null;
+
+/** The `next` inside the callback URL an email was requested with (`{{ .RedirectTo }}`), if it has one. */
+function nextFromRedirectTo(redirectTo: string | null): string | null {
+  if (!redirectTo || !URL.canParse(redirectTo)) return null;
+  return new URL(redirectTo).searchParams.get("next");
+}
+
+/** "You can only request this after N seconds": Supabase uses the same code for this and the project's hourly limit. */
+const isResendCooldown = (error: AuthError | null) =>
+  error?.code === "over_email_send_rate_limit" && /only request this after/i.test(error.message);
+
+/** Errors Supabase raises before it looks up the email, or without answering at all: safe to show. */
+const failsForEveryEmail = (error: AuthError) =>
+  !error.status || ["over_request_rate_limit", "captcha_failed", "validation_failed"].includes(error.code ?? "");
 
 /** The public origin, also behind a proxy that sets x-forwarded-host (e.g. Vercel). */
 function requestOrigin(request: NextRequest) {

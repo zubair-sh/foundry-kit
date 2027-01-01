@@ -21,6 +21,7 @@ export const supabaseConfig = defineSupabaseConfig({
   loginPath: "/login", // defaults
   homePath: "/dashboard",
   callbackPath: "/auth/callback",
+  confirmPath: "/confirm", // recommended: email links wait for a button press there (see "Callback route")
 });
 ```
 
@@ -46,7 +47,7 @@ import { supabaseConfig } from "@/config/supabase";
 export const {
   createClient, // Supabase client for this request (Server Components, actions, route handlers)
   getUser, // user or null
-  requireUser, // user, or redirect to loginPath
+  requireUser, // user, or redirect to loginPath: call it in every protected page and action
   signInWithPassword,
   signUp,
   signOut,
@@ -74,14 +75,14 @@ await signUp({ email, password }); // → { needsConfirmation: true } while emai
 await sendPasswordReset(email); // the link opens /reset-password signed in
 await updatePassword(newPassword); // on /reset-password
 await signInWithOAuth("google"); // redirects to Google; enable the provider in Supabase first
-await signOut();
+await signOut(); // this device; { scope: "global" } signs out everywhere
 ```
 
-Sign-up and password reset report success for emails without an account (or with one), so nobody can find out which emails are registered.
+Sign-up and password reset report success for emails without an account (or with one), so nobody can find out which emails are registered. Reset failures that only happen for registered emails (the resend limit, mail server errors) are logged on the server instead of returned.
 
 ## Ready-made actions and forms
 
-`createServerAuth(config).actions` has `signIn`, `signUp`, `forgotPassword`, `resetPassword`, `signInWithGoogle` and `signOut`: they check values again on the server, call Supabase, and redirect on success (same-site `next` only). Wrap them in your own server actions:
+`createServerAuth(config).actions` has `signIn`, `signUp`, `forgotPassword`, `resetPassword`, `confirmLink`, `signInWithGoogle` and `signOut`: they check values again on the server, call Supabase, and redirect on success (same-site `next` only). Wrap them in your own server actions:
 
 ```ts
 "use server";
@@ -89,7 +90,8 @@ import { actions } from "@/lib/supabase";
 
 export const signInAction = async (values: { email: string; password: string }, next?: string) =>
   actions.signIn(values, next);
-export const signUpAction = async (values: { email: string; password: string }) => actions.signUp(values);
+export const signUpAction = async (values: { email: string; password: string }, next?: string) =>
+  actions.signUp(values, next);
 // … forgotPassword, resetPassword, signInWithGoogle, signOut
 ```
 
@@ -102,7 +104,7 @@ import { SignInForm } from "@foundry-kit/supabase/ui";
   {/* reads ?next= and ?error= */}
   <SignInForm action={signInAction} googleAction={googleAction} labels={myLabels} />
 </Suspense>;
-// SignUpForm, ForgotPasswordForm, ResetPasswordForm, GoogleSignInButton
+// SignUpForm (takes `next`), ConfirmLinkForm, ForgotPasswordForm, ResetPasswordForm, GoogleSignInButton
 ```
 
 Let Tailwind see their classes: `@source "../../node_modules/@foundry-kit/supabase/dist";` next to the ui one.
@@ -126,7 +128,7 @@ import {
 const templates = withCustomHtml(
   buildEmailTemplates({ brand: { name: "Acme", primary: "#00866e" }, texts: en.emails }),
 );
-writeEmailTemplates(templates, { config: { projectId: "acme" } }); // supabase/templates/*.html + config.toml
+writeEmailTemplates(templates, { config: { projectId: "acme" } }); // supabase/templates/*.html + config.toml (an existing one keeps your other settings)
 if (process.argv.includes("--push"))
   await pushEmailTemplates(templates, {
     accessToken: process.env.SUPABASE_ACCESS_TOKEN!,
@@ -145,7 +147,18 @@ import { authCallback } from "@/lib/supabase";
 export const GET = authCallback(); // confirmation, password-reset and Google links land here
 ```
 
-Add `<site>/auth/callback` to **Authentication → URL Configuration → Redirect URLs** in Supabase. Invalid or expired links go to `loginPath?error=link_invalid`.
+Add `<site>/auth/callback**` to **Authentication → URL Configuration → Redirect URLs** in Supabase; the `**` matters, because links carry `?next=…`.
+
+Mail scanners open links before people do, which uses up their one-time token. Set `confirmPath` in the config and email links go to that page, where a button verifies them:
+
+```tsx
+// src/app/confirm/page.tsx; confirmLinkAction wraps actions.confirmLink(values, next)
+<Suspense>
+  <ConfirmLinkForm action={confirmLinkAction} labels={myLabels} />
+</Suspense>
+```
+
+Invalid or expired links go to `loginPath?error=link_invalid`.
 
 ## 5. Protect routes: proxy
 
@@ -164,4 +177,4 @@ export const config = {
 };
 ```
 
-The proxy also refreshes expired sessions on every request.
+The proxy also refreshes expired sessions on every request. It is a first check, not the only one: also call `requireUser()` in each protected page and server action.

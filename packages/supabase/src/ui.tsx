@@ -32,6 +32,9 @@ export type AuthLabels = {
   resetSent: string;
   updatePassword: string;
   updating: string;
+  /** Button on the page email links open. */
+  confirmLink: string;
+  confirmingLink: string;
   google: string;
   or: string;
   /** A message per error code the actions return. */
@@ -59,6 +62,8 @@ export const englishAuthLabels: AuthLabels = {
   resetSent: "If an account exists for {email}, a reset link is on its way.",
   updatePassword: "Update password",
   updating: "Updating…",
+  confirmLink: "Continue",
+  confirmingLink: "Continuing…",
   google: "Continue with Google",
   or: "or",
   errors: {
@@ -223,14 +228,16 @@ export function SignInForm({
 /* ------------------------------------------------------------------------------------------------ */
 
 export type SignUpFormProps = LabelsProp & {
-  action: (values: { email: string; password: string }) => Promise<AuthFormResult | void>;
+  action: (values: { email: string; password: string }, next?: string) => Promise<AuthFormResult | void>;
   googleAction?: OAuthButtonProps["action"];
+  /** Where to go once signed up, e.g. the page's `?next=`; passed to both actions. */
+  next?: string;
   /** Minimum password length (default 8); match the config's passwordMinLength. */
   passwordMinLength?: number;
 };
 
 /** Email, password and confirmation; then "check your email" while Supabase sends the link. */
-export function SignUpForm({ action, googleAction, passwordMinLength = 8, labels: labelsProp }: SignUpFormProps) {
+export function SignUpForm({ action, googleAction, next, passwordMinLength = 8, labels: labelsProp }: SignUpFormProps) {
   const labels = useLabels(labelsProp);
   const [formError, setFormError] = useState<string>();
   const [sentTo, setSentTo] = useState<string>();
@@ -249,12 +256,12 @@ export function SignUpForm({ action, googleAction, passwordMinLength = 8, labels
 
   return (
     <Stack gap="md">
-      {googleAction && <GoogleSignInButton action={googleAction} labels={labelsProp} />}
+      {googleAction && <GoogleSignInButton action={googleAction} next={next} labels={labelsProp} />}
       <Form
         form={form}
         onSubmit={async ({ email, password }) => {
           setFormError(undefined);
-          const result = await action({ email, password });
+          const result = await action({ email, password }, next);
           if (result?.fieldErrors?.email) form.setError("email", { message: labels.invalidEmail });
           if (result?.fieldErrors?.password) form.setError("password", { message: tooShort });
           if (result?.error === "weak_password") form.setError("password", { message: labels.errors.weak_password });
@@ -364,5 +371,45 @@ export function ResetPasswordForm({ action, passwordMinLength = 8, labels: label
         </Button>
       </Stack>
     </Form>
+  );
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+
+export type ConfirmLinkFormProps = LabelsProp & {
+  /** Server action wrapping `actions.confirmLink`. */
+  action: (values: { tokenHash: string; type: string }, next?: string) => Promise<AuthFormResult | void>;
+};
+
+/**
+ * The button on the config's `confirmPath` page: verifies the email link when pressed. Reads `?token_hash=`, `?type=`
+ * and `?next=` from the URL, so render it inside <Suspense>.
+ */
+export function ConfirmLinkForm({ action, labels: labelsProp }: ConfirmLinkFormProps) {
+  const labels = useLabels(labelsProp);
+  const searchParams = useSearchParams();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string>();
+
+  return (
+    <Stack gap="md">
+      <FormError>{error}</FormError>
+      <Button
+        type="button"
+        className="w-full"
+        disabled={pending}
+        onClick={() =>
+          startTransition(async () => {
+            const result = await action(
+              { tokenHash: searchParams.get("token_hash") ?? "", type: searchParams.get("type") ?? "" },
+              searchParams.get("next") ?? undefined,
+            );
+            setError(message(labels, result?.error));
+          })
+        }
+      >
+        {pending ? labels.confirmingLink : labels.confirmLink}
+      </Button>
+    </Stack>
   );
 }

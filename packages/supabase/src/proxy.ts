@@ -50,18 +50,25 @@ export function createAuthProxy(config: SupabaseConfig, options: AuthProxyOption
     const signedIn = Boolean(data?.claims);
     const { pathname, search } = request.nextUrl;
 
-    const redirectTo = (path: string, next?: string) => {
+    const redirectTo = (path: string, params: Record<string, string | null> = {}) => {
       const target = request.nextUrl.clone();
       target.pathname = path;
-      target.search = next ? `?next=${encodeURIComponent(next)}` : "";
+      target.search = "";
+      for (const [name, value] of Object.entries(params)) if (value) target.searchParams.set(name, value);
       const redirect = NextResponse.redirect(target);
       // Keep any refreshed session cookies.
       for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
       return redirect;
     };
 
-    if (!signedIn && matches(pathname, protectedPaths)) return redirectTo(loginPath, pathname + search);
-    if (signedIn && matches(pathname, authPaths)) return redirectTo(homePath);
+    if (!signedIn && matches(pathname, protectedPaths)) return redirectTo(loginPath, { next: pathname + search });
+    if (signedIn && matches(pathname, authPaths)) {
+      // getClaims can accept a session that was revoked until its token expires, while requireUser asks Supabase and
+      // sends the user here. Ask Supabase too, or the two would redirect to each other forever.
+      const { data: current } = await supabase.auth.getUser();
+      // Keep ?error= (e.g. an expired email link), so the page can show it.
+      if (current.user) return redirectTo(homePath, { error: request.nextUrl.searchParams.get("error") });
+    }
     return response;
   };
 }
