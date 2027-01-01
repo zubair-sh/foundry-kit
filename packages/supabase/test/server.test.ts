@@ -9,8 +9,10 @@ const auth = vi.hoisted(() => ({
   resetPasswordForEmail: vi.fn(),
   verifyOtp: vi.fn(),
   exchangeCodeForSession: vi.fn(),
+  getUser: vi.fn(),
 }));
-vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({ auth }) }));
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({ auth, rpc }) }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ getAll: () => [], set() {} }),
   headers: async () => new Headers(),
@@ -22,7 +24,8 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/server", async (original) => ({ ...(await original<object>()), connection: async () => {} }));
 
-import { createServerAuth } from "../src/server";
+import { defineAccess } from "../src/access";
+import { AccessDeniedError, createServerAuth } from "../src/server";
 
 const config = { url: "https://x.supabase.co", key: "k", siteUrl: "https://app.test" };
 const { actions, authCallback } = createServerAuth(config);
@@ -143,5 +146,58 @@ describe("confirmLink", () => {
     expect(await actions.confirmLink({ tokenHash: "", type: "email" })).toEqual({ error: "link_invalid" });
     auth.verifyOtp.mockResolvedValue({ error: new AuthApiError("", 403, "otp_expired") });
     expect(await actions.confirmLink({ tokenHash: "t", type: "email" })).toEqual({ error: "link_invalid" });
+  });
+});
+
+describe("roles and permissions", () => {
+  const { getAccess, hasPermission, requirePermission, setUserRole } = createServerAuth(
+    config,
+    defineAccess({
+      main: { permissions: ["users.read", "users.manage"], roles: { user: [], admin: "*" }, defaultRole: "user" },
+    }),
+  );
+  const user = { id: "00000000-0000-0000-0000-000000000001" };
+  const signedIn = (permissions: string[]) => {
+    auth.getUser.mockResolvedValue({ data: { user } });
+    rpc.mockResolvedValue({ data: { roles: ["user"], permissions }, error: null });
+  };
+
+  it("sends signed-out visitors to sign-in without asking for permissions", async () => {
+    auth.getUser.mockResolvedValue({ data: { user: null } });
+    expect(await getAccess()).toBeNull();
+    expect(await hasPermission("users.read")).toBe(false);
+    await expect(requirePermission("users.read")).rejects.toThrow("redirect:/login");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("requires the exact permission", async () => {
+    signedIn(["users.read"]);
+    expect((await requirePermission("users.read")).user).toEqual(user);
+    await expect(requirePermission("users.manage")).rejects.toThrow(AccessDeniedError);
+    // @ts-expect-error -- not a permission
+    expect(await hasPermission("users.raed")).toBe(false);
+  });
+
+  it("grants nothing when the database can't answer", async () => {
+    signedIn([]);
+    rpc.mockResolvedValue({ data: null, error: { code: "PGRST202", message: "no function" } });
+    expect(await getAccess()).toEqual({ user, roles: [], permissions: [] });
+    expect(console.error).toHaveBeenCalledOnce();
+  });
+
+  it("turns database errors into codes", async () => {
+    const change = { userId: user.id, role: "admin" } as const;
+    rpc.mockResolvedValue({ error: null });
+    expect(await setUserRole(change)).toEqual({ error: undefined });
+    expect(rpc).toHaveBeenCalledWith("set_user_role", { target_user: user.id, new_role: "admin" });
+    for (const [error, code] of [
+      [{ code: "P0001", message: "last_admin" }, "last_admin"],
+      [{ code: "42501", message: "permission denied for function set_user_role" }, "not_allowed"],
+      [{ code: "08006", message: "connection failure" }, "unknown"],
+    ] as const) {
+      rpc.mockResolvedValue({ error });
+      expect(await setUserRole(change)).toEqual({ error: code });
+    }
+    expect(await setUserRole({ ...change, userId: "nope" })).toEqual({ error: "not_found" });
   });
 });
