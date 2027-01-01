@@ -12,6 +12,12 @@ export type SupabaseConfig = {
   homePath?: string;
   /** Route that runs `authCallback` (default "/auth/callback"). */
   callbackPath?: string;
+  /**
+   * Page with a `ConfirmLinkForm`, e.g. "/confirm". When set, email links stop there and only use up their one-time
+   * token when the person presses the button, so mail scanners that open links can't spend it. Without it, the
+   * callback route verifies email links as soon as they are opened.
+   */
+  confirmPath?: string;
   /** Page the password-reset email opens (default "/reset-password"). */
   resetPasswordPath?: string;
   /** Minimum length for new passwords (default 8). Match it in Supabase → Authentication → Policies. */
@@ -30,11 +36,22 @@ export const resolved = (config: SupabaseConfig) => ({
   loginPath: config.loginPath ?? "/login",
   homePath: config.homePath ?? "/dashboard",
   callbackPath: config.callbackPath ?? "/auth/callback",
+  confirmPath: config.confirmPath,
   resetPasswordPath: config.resetPasswordPath ?? "/reset-password",
   passwordMinLength: config.passwordMinLength ?? 8,
 });
 
 /** Only same-site paths ("/dashboard"), never "//evil.com" or "https://…", so links can't redirect elsewhere. */
 export function safePath(path: string | null | undefined, fallback: string): string {
-  return path && path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/\\") ? path : fallback;
+  if (!path?.startsWith("/")) return fallback;
+  // Parse it the way browsers do: they drop tabs and newlines and read "\\" as "/", so "/\t/evil.com" is another site.
+  const base = "http://n";
+  let url: URL;
+  try {
+    url = new URL(path, base);
+  } catch {
+    return fallback;
+  }
+  const normalized = url.pathname + url.search + url.hash;
+  return url.origin === base && !normalized.startsWith("//") ? normalized : fallback;
 }

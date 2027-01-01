@@ -25,6 +25,7 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm test
       - run: pnpm build
       # Opens a "Version Packages" PR when changesets are pending;
       # otherwise publishes any package version not yet on npm.
