@@ -5,7 +5,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection, NextResponse, type NextRequest } from "next/server";
 import { cache } from "react";
-import type { Access, AccessErrorCode, AccessResult } from "./access";
+import { ACCESS_ERROR_CODES, type Access, type AccessErrorCode, type AccessResult } from "./access";
 import { toAuthErrorCode, type AuthErrorCode, type AuthFormResult, type AuthResult } from "./auth-errors";
 import { resolved, safePath, type SupabaseConfig } from "./config";
 
@@ -27,13 +27,13 @@ export type AuthCallbackOptions = {
  *
  * The auth helpers return `{ error?: AuthErrorCode }`; call them from your own server actions.
  *
- * Pass your `defineAccess` result as well to get `getAccess`, `hasPermission`, `requirePermission` and `setUserRole`
- * with your own role and permission names. They need the migrations from `@foundry-kit/supabase/migrations`.
+ * Pass your `defineAccess` result as well to get `getAccess`, `hasPermission`, `requirePermission`, `roles` and
+ * `tenants` with your own permission names. They need the migrations from `@foundry-kit/supabase/migrations`.
  */
-export function createServerAuth<Permission extends string = string, Role extends string = string>(
+export function createServerAuth<Permission extends string = string, TenantPermission extends string = string>(
   config: SupabaseConfig,
   // Only its types are used: the database decides who may do what.
-  _access?: Access<Permission, Role>,
+  access?: Access<Permission, string, TenantPermission, string>,
 ) {
   const paths = resolved(config);
 
@@ -80,20 +80,26 @@ export function createServerAuth<Permission extends string = string, Role extend
    * ----------------------------------------------------------------------------------------------*/
 
   /**
-   * The signed-in user with their roles and permissions, or null when signed out. One database call per render.
-   * If the database can't answer, the user has no permissions and the reason is logged.
+   * The signed-in user with their roles, permissions and tenants, or null when signed out. One database call per
+   * render. If the database can't answer, the user has no permissions and the reason is logged.
    */
-  const getAccess = cache(async (): Promise<UserAccess<Permission, Role> | null> => {
+  const getAccess = cache(async (): Promise<UserAccess<Permission, TenantPermission> | null> => {
     const user = await getUser();
     if (!user) return null;
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("my_access");
     if (error) console.error(`[@foundry-kit/supabase] Could not read permissions: ${error.code} ${error.message}`);
-    const granted = error ? null : (data as { roles: Role[]; permissions: Permission[] } | null);
-    return { user, roles: granted?.roles ?? [], permissions: granted?.permissions ?? [] };
+    const granted = error ? null : (data as Partial<UserAccess<Permission, TenantPermission>> | null);
+    return {
+      user,
+      roles: granted?.roles ?? [],
+      permissions: granted?.permissions ?? [],
+      tenants: granted?.tenants ?? [],
+      failed: Boolean(error),
+    };
   });
 
-  /** Whether the signed-in user has a permission; false when signed out. */
+  /** Whether the signed-in user has a main permission; false when signed out. */
   async function hasPermission(permission: Permission): Promise<boolean> {
     return (await getAccess())?.permissions.includes(permission) ?? false;
   }
@@ -102,7 +108,7 @@ export function createServerAuth<Permission extends string = string, Role extend
    * For the top of server actions and route handlers: returns the user's access, redirects to sign-in when signed
    * out, and throws `AccessDeniedError` without the permission.
    */
-  async function requirePermission(permission: Permission): Promise<UserAccess<Permission, Role>> {
+  async function requirePermission(permission: Permission): Promise<UserAccess<Permission, TenantPermission>> {
     const access = await getAccess();
     if (!access) redirect(paths.loginPath);
     if (!access.permissions.includes(permission)) throw new AccessDeniedError(permission);
@@ -110,16 +116,147 @@ export function createServerAuth<Permission extends string = string, Role extend
   }
 
   /**
+   * The tenant the signed-in user is working in: the one they chose with `setCurrentTenant`, else their first. Null
+   * without a tenant. The cookie only picks among the user's own tenants, so changing it by hand gives nothing.
+   */
+  const getCurrentTenant = cache(async (): Promise<TenantAccess<TenantPermission> | null> => {
+    const tenants = (await getAccess())?.tenants ?? [];
+    const chosen = (await cookies()).get(TENANT_COOKIE)?.value;
+    return tenants.find((tenant) => tenant.id === chosen) ?? tenants[0] ?? null;
+  });
+
+  /** Remembers which tenant the user is working in. Call it from a server action. */
+  async function setCurrentTenant(tenantId: string): Promise<AccessResult> {
+    if (!isUuid(tenantId)) return { error: "not_found" };
+    (await cookies()).set(TENANT_COOKIE, tenantId, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+    });
+    return {};
+  }
+
+  /** Whether the signed-in user has a permission in their current tenant. */
+  async function hasTenantPermission(permission: TenantPermission): Promise<boolean> {
+    return (await getCurrentTenant())?.permissions.includes(permission) ?? false;
+  }
+
+  /**
+   * For the top of server actions: returns the tenant, redirects to sign-in when signed out, and throws
+   * `AccessDeniedError` without the permission there. Take the id from the form rather than the current tenant, so a
+   * second tab can't change the wrong one.
+   */
+  async function requireTenantPermission(
+    tenantId: string,
+    permission: TenantPermission,
+  ): Promise<TenantAccess<TenantPermission>> {
+    const access = await getAccess();
+    if (!access) redirect(paths.loginPath);
+    const tenant = access.tenants.find(({ id }) => id === tenantId);
+    if (!tenant?.permissions.includes(permission)) throw new AccessDeniedError(permission);
+    return tenant;
+  }
+
+  /** Runs one of the database functions that check permissions themselves, and turns its error into a code. */
+  async function change(name: string, args: Record<string, unknown>, ids: unknown[] = []) {
+    // Values come from the browser. Postgres would reject a malformed id too, but with a less useful error.
+    if (!ids.every(isUuid)) return { error: "not_found" as const, data: null };
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc(name, args);
+    return { error: toAccessErrorCode(error), data: error ? null : (data as string | null) };
+  }
+  const result = async (changed: ReturnType<typeof change>): Promise<AccessResult> => ({
+    error: (await changed).error,
+  });
+
+  /**
    * Gives a user one main role, replacing the ones they had. The database checks that the caller has `users.manage`
    * and every permission involved, and that someone with `users.manage` remains.
    */
-  async function setUserRole(values: { userId: string; role: Role }): Promise<AccessResult> {
-    if (typeof values.userId !== "string" || !UUID.test(values.userId) || typeof values.role !== "string")
-      return { error: "not_found" };
-    const supabase = await createClient();
-    const { error } = await supabase.rpc("set_user_role", { target_user: values.userId, new_role: values.role });
-    return { error: toAccessErrorCode(error) };
+  async function setUserRole({ userId, role }: { userId: string; role: string }): Promise<AccessResult> {
+    return result(change("set_user_role", { target_user: userId, new_role: role }, [userId]));
   }
+
+  /**
+   * Changes to roles created in the app; built-in roles can't change. With `tenantId` the role exists in that tenant
+   * only, and the database checks for `roles.manage` there. Without it, for the main `roles.manage`: the role is then
+   * a main one, or with `scope: "tenant"` one that every tenant can use.
+   */
+  const roles = {
+    /** Creates a role, or changes the one with `key`. Everyone who has it is affected at once. */
+    async save(
+      values: RoleTarget & { key?: string; name: string; description?: string; permissions: string[] },
+    ): Promise<AccessResult & { key?: string }> {
+      const role = {
+        role_key: values.key ?? null,
+        role_name: values.name,
+        role_description: values.description ?? null,
+        role_permissions: values.permissions,
+      };
+      const { error, data } =
+        values.tenantId === undefined
+          ? await change("save_role", { role_scope: scopeOf(values), ...role })
+          : await change(`save_${one()}_role`, { [`target_${one()}`]: values.tenantId, ...role }, [values.tenantId]);
+      return { error, key: data ?? undefined };
+    },
+    /** Deletes a role nobody has; otherwise `role_in_use`. */
+    async delete(values: RoleTarget & { key: string }): Promise<AccessResult> {
+      const role = { role_key: values.key };
+      return result(
+        values.tenantId === undefined
+          ? change("delete_role", { role_scope: scopeOf(values), ...role })
+          : change(`delete_${one()}_role`, { [`target_${one()}`]: values.tenantId, ...role }, [values.tenantId]),
+      );
+    },
+  };
+
+  /** The tenant's name, which its database functions carry. */
+  function one() {
+    if (!access?.tenant) throw new Error("@foundry-kit/supabase: defineAccess has no `tenant` section.");
+    return access.tenant.name;
+  }
+  const scopeOf = ({ scope }: RoleTarget) => (scope === "tenant" ? one() : "main");
+
+  /** Changes to tenants, members and invitations. The database checks the caller's permissions in that tenant. */
+  const tenants = {
+    /** Creates a tenant with the caller as its owner. */
+    async create({ name }: { name: string }): Promise<AccessResult & { tenantId?: string }> {
+      const { error, data } = await change(`create_${one()}`, { [`${one()}_name`]: name });
+      return { error, tenantId: data ?? undefined };
+    },
+    async rename({ tenantId, name }: { tenantId: string; name: string }): Promise<AccessResult> {
+      const args = { [`target_${one()}`]: tenantId, [`${one()}_name`]: name };
+      return result(change(`rename_${one()}`, args, [tenantId]));
+    },
+    async setMemberRole(values: { tenantId: string; userId: string; role: string }): Promise<AccessResult> {
+      const args = { [`target_${one()}`]: values.tenantId, target_user: values.userId, new_role: values.role };
+      return result(change(`set_${one()}_member_role`, args, [values.tenantId, values.userId]));
+    },
+    /** Removes someone, or lets the caller leave. A tenant always keeps an owner. */
+    async removeMember({ tenantId, userId }: { tenantId: string; userId: string }): Promise<AccessResult> {
+      const args = { [`target_${one()}`]: tenantId, target_user: userId };
+      return result(change(`remove_${one()}_member`, args, [tenantId, userId]));
+    },
+    /** Invites an address for 7 days. Sends no email, and doesn't reveal whether the address has an account. */
+    async invite(values: { tenantId: string; email: string; role: string }): Promise<AccessResult> {
+      const args = { [`target_${one()}`]: values.tenantId, invitee_email: values.email, new_role: values.role };
+      return result(change(`invite_to_${one()}`, args, [values.tenantId]));
+    },
+    async cancelInvitation({ invitationId }: { invitationId: string }): Promise<AccessResult> {
+      return result(change(`cancel_${one()}_invitation`, { invitation: invitationId }, [invitationId]));
+    },
+    /** Joins the tenant. Works once, for the invited address only, after it is confirmed. */
+    async acceptInvitation(values: { invitationId: string }): Promise<AccessResult & { tenantId?: string }> {
+      const args = { invitation: values.invitationId };
+      const { error, data } = await change(`accept_${one()}_invitation`, args, [values.invitationId]);
+      return { error, tenantId: data ?? undefined };
+    },
+    async declineInvitation({ invitationId }: { invitationId: string }): Promise<AccessResult> {
+      return result(change(`decline_${one()}_invitation`, { invitation: invitationId }, [invitationId]));
+    },
+  };
 
   /* ------------------------------------------------------------------------------------------------
    * Auth helpers. Call them from your own server actions ("use server") and map `error` to your messages.
@@ -349,6 +486,12 @@ export function createServerAuth<Permission extends string = string, Role extend
     hasPermission,
     requirePermission,
     setUserRole,
+    roles,
+    getCurrentTenant,
+    setCurrentTenant,
+    hasTenantPermission,
+    requireTenantPermission,
+    tenants,
     signInWithPassword,
     signUp,
     signOut,
@@ -360,14 +503,27 @@ export function createServerAuth<Permission extends string = string, Role extend
   };
 }
 
-/** The signed-in user and what they may do. */
-export type UserAccess<Permission extends string = string, Role extends string = string> = {
-  user: User;
-  roles: Role[];
-  permissions: Permission[];
+/** One of the user's tenants, and what they may do there. */
+export type TenantAccess<TenantPermission extends string = string> = {
+  id: string;
+  name: string;
+  role: string;
+  permissions: TenantPermission[];
 };
 
-/** Thrown by `requirePermission`. */
+/** The signed-in user and what they may do. */
+export type UserAccess<Permission extends string = string, TenantPermission extends string = string> = {
+  user: User;
+  /** Built-in role names, or the keys of roles created in the app. */
+  roles: string[];
+  permissions: Permission[];
+  /** Empty for apps without tenants. Oldest membership first. */
+  tenants: TenantAccess<TenantPermission>[];
+  /** The database couldn't answer, so this looks like no access at all. Don't read it as "has no tenant". */
+  failed: boolean;
+};
+
+/** Thrown by `requirePermission` and `requireTenantPermission`. */
 export class AccessDeniedError extends Error {
   constructor(readonly permission: string) {
     super(`Missing permission "${permission}".`);
@@ -375,15 +531,23 @@ export class AccessDeniedError extends Error {
   }
 }
 
+/** Which roles: of one tenant, of every tenant (`scope: "tenant"`), or of the whole app. */
+type RoleTarget = { tenantId: string; scope?: undefined } | { tenantId?: undefined; scope: "main" | "tenant" };
+
+const TENANT_COOKIE = "tenant";
+
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const isUuid = (value: unknown) => typeof value === "string" && UUID.test(value);
 
 function toAccessErrorCode(error: { code: string; message: string } | null): AccessErrorCode | undefined {
   if (!error) return undefined;
-  if (error.message === "not_allowed" || error.message === "last_admin" || error.message === "not_found")
-    return error.message;
+  const known = ACCESS_ERROR_CODES.find((code) => code === error.message);
+  if (known) return known;
   // The API refuses callers who aren't signed in before the function runs.
   if (error.code === "42501") return "not_allowed";
-  console.error(`[@foundry-kit/supabase] Could not change a role: ${error.code} ${error.message}`);
+  // The role was deleted at the same moment.
+  if (error.code === "23503") return "not_found";
+  console.error(`[@foundry-kit/supabase] Could not change access: ${error.code} ${error.message}`);
   return "unknown";
 }
 

@@ -121,9 +121,16 @@ import { defineAccess } from "@foundry-kit/supabase/access";
 
 export const access = defineAccess({
   main: {
-    permissions: ["users.read", "users.manage"], // built in to the rules below; add your own
+    permissions: ["users.read", "users.manage", "roles.manage"], // built in to the rules below; add your own
     roles: { user: [], admin: "*" }, // "*" is every permission
     defaultRole: "user", // for new accounts
+  },
+  // Optional: what people share and have separate roles in. Here stores; in another app teams or clinics.
+  tenant: {
+    name: "store", // names the tables and functions, so it can't change later; `plural` if it isn't name + "s"
+    permissions: ["orders.read", "members.read", "members.manage", "roles.manage", "store.manage"],
+    roles: { owner: "*", staff: ["orders.read"] },
+    creatorRole: "owner", // for whoever creates one
   },
 });
 ```
@@ -139,7 +146,7 @@ const files = writeAccessMigrations(access, { check });
 if (check && files.length) process.exit(1);
 ```
 
-The first run writes the tables (`users`, `roles`, `permissions`, `role_permissions`, `user_roles`), then a small roles migration follows each config change. Files already written are never touched. New and existing accounts get a `users` row and the default role.
+The first run writes the tables (`users`, `roles`, `permissions`, `role_permissions`, `user_roles`, and with `tenant` also, here, `stores`, `store_members` and `store_invitations`), then a small roles migration follows each config change. Files already written are never touched. New and existing accounts get a `users` row and the default role.
 
 The first admin has to be set by hand, in the SQL editor:
 
@@ -149,6 +156,49 @@ where user_id = (select id from public.users where email = 'you@example.com');
 ```
 
 After that, `setUserRole` changes roles. It needs `users.manage`, nobody can give or take away permissions they don't have, and the last person with `users.manage` can't lose it. Before removing a role from the config, give everyone who has it another one, or the migration fails.
+
+### Roles created in the app
+
+The roles in the config are built in: the app can't change them. People can create more, from the permissions in the config. Who may do that is a permission too, `roles.manage`, and it exists on both levels:
+
+```ts
+const packer = { name: "Packer", permissions: ["orders.read"] };
+await roles.save({ tenantId, ...packer }); // for one store: needs roles.manage in it
+await roles.save({ scope: "tenant", ...packer }); // for every store: needs the main roles.manage
+await roles.save({ scope: "main", name: "Support", permissions: ["users.read"] }); // needs the main roles.manage
+```
+
+Add `key` to change a role; everyone who has it is affected at once. `roles.delete({ tenantId, key })` answers `role_in_use` while someone has it. Leave `roles.manage` out of a level's permissions if nobody should create roles there.
+
+- Main roles and permissions can be read only with the main `users.read` or `roles.manage`. Nothing a tenant's owner can do reaches them.
+- A tenant's own roles are visible and usable only there.
+- `users.manage`, `roles.manage` and `<tenant name>.manage` can't be put in a created role, nor can anything listed under `reserved: [...]` in the config. Nobody can put in permissions they don't have.
+- Roles migrations leave created roles alone, except for permissions you removed or reserved.
+- `name` is null for built-in roles: translate their `key` instead. The `role_counts` function tells people with the main `roles.manage` how many people have each role.
+
+### Tenants
+
+Helpers have neutral names; rename them where you export them (`getCurrentTenant: getCurrentStore`).
+
+```ts
+const store = await getCurrentTenant(); // { id, name, role, permissions } or null: the one picked with setCurrentTenant(id), else the first
+await requireTenantPermission(storeId, "orders.read"); // server actions: take the id from the form, not from the current one
+
+await tenants.create({ name }); // the caller becomes its owner
+await tenants.invite({ tenantId, email, role }); // for 7 days; sends no email
+await tenants.acceptInvitation({ invitationId }); // only for the invited, confirmed address
+```
+
+Also `tenants.rename`, `setMemberRole`, `removeMember` (yourself: leave), `cancelInvitation` and `declineInvitation`. Each returns `{ error }` with a short code from `AccessErrorCode`. The database checks every one: nobody gives or takes away permissions they don't have, and a tenant always keeps an owner. Main roles give no access to tenants.
+
+For lists, call the `store_member_list(target_store)` and `my_store_invitations()` functions, and read `store_invitations` (needs `members.manage`).
+
+Protect every table that belongs to a store like this:
+
+```sql
+create policy "orders: read" on public.orders
+  for select to authenticated using (store_id in (select private.store_ids_with('orders.read')));
+```
 
 ### In the app
 
