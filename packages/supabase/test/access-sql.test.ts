@@ -1,48 +1,26 @@
 // Runs the generated migrations in a real Postgres (PGlite) as different users, the way Supabase's API would.
-import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { defineAccess } from "../src/access";
 import { accessSchema } from "../src/access-schema";
 import { buildRolesSql } from "../src/migrations";
+import { rolesSchema } from "../src/roles-schema";
+import { createDatabase, id } from "./database";
 
-const permissions = ["users.read", "users.manage", "billing.manage"] as const;
+const permissions = ["users.read", "users.manage", "roles.manage", "reports.read", "billing.manage"] as const;
 const access = defineAccess({
   main: {
     permissions,
     roles: { user: [], support: ["users.read", "users.manage"], admin: "*" },
     defaultRole: "user",
+    reserved: ["billing.manage"],
   },
 });
 
-const id = (n: number) => `00000000-0000-0000-0000-00000000000${n}`;
 const [ali, sana, admin, support] = [id(1), id(2), id(3), id(4)];
 
-// What a Supabase project has before any migration, including its broad default grants.
-const supabase = `
-  create role anon; create role authenticated; create role service_role bypassrls;
-  grant usage on schema public to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-  create schema auth;
-  grant usage on schema auth to anon, authenticated, service_role;
-  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb, created_at timestamptz);
-  create function auth.uid() returns uuid language sql stable as
-    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-`;
+let { db, as, signUp } = {} as Awaited<ReturnType<typeof createDatabase>>;
 
-let db: PGlite;
-
-/** Runs a query as a signed-in user, or as anon. */
-async function as<T = Record<string, unknown>>(user: string | null, sql: string, params: unknown[] = []) {
-  return db.transaction(async (tx) => {
-    await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [user ?? ""]);
-    await tx.exec(`set local role ${user ? "authenticated" : "anon"}`);
-    return (await tx.query<T>(sql, params)).rows;
-  });
-}
-const signUp = (user: string, email: string, meta: object = {}) =>
-  db.query("insert into auth.users values ($1, $2, $3, now())", [user, email, JSON.stringify(meta)]);
 const setRole = (by: string | null, user: string, role: string) =>
   as(by, "select public.set_user_role($1, $2)", [user, role]);
 const rolesOf = async (user: string) =>
@@ -51,10 +29,10 @@ const rolesOf = async (user: string) =>
   );
 
 beforeEach(async () => {
-  db = new PGlite();
-  await db.exec(supabase);
+  ({ db, as, signUp } = await createDatabase());
   await signUp(ali, "ali@example.com", { full_name: "Ali" }); // Existed before the migration.
   await db.exec(accessSchema);
+  await db.exec(rolesSchema);
   await db.exec(buildRolesSql(access));
   await signUp(sana, "sana@example.com", { name: "Sana", picture: "https://example.com/s.png" });
   await signUp(admin, "admin@example.com");
@@ -93,6 +71,14 @@ describe("reading", () => {
     expect(await as(ali, "select user_id from public.user_roles")).toEqual([{ user_id: ali }]);
     expect(await as(admin, "select id from public.users")).toHaveLength(4);
     expect(await as(admin, "select user_id from public.user_roles")).toHaveLength(4);
+  });
+
+  it("shows the main roles and permissions only to people who manage them", async () => {
+    for (const table of ["roles", "permissions", "role_permissions"]) {
+      expect(await as(ali, `select * from public.${table}`)).toEqual([]);
+      expect(await as(support, `select * from public.${table}`)).not.toEqual([]);
+      expect(await as(admin, `select * from public.${table}`)).not.toEqual([]);
+    }
   });
 
   it("gives signed-out visitors nothing", async () => {
@@ -188,6 +174,83 @@ describe("changing roles", () => {
   it("rejects unknown users and roles", async () => {
     await expect(setRole(admin, id(9), "user")).rejects.toThrow("not_found");
     await expect(setRole(admin, ali, "owner")).rejects.toThrow("not_found");
+  });
+});
+
+describe("roles admins create", () => {
+  type Values = { key?: string | null; name?: string; scope?: string; permissions?: string[] };
+  const save = async (by: string | null, { key = null, name = "Helper", scope = "main", permissions = [] }: Values) =>
+    (
+      await as<{ key: string }>(by, "select public.save_role($1, $2, $3, null, $4) as key", [
+        scope,
+        key,
+        name,
+        permissions,
+      ])
+    )[0]!.key;
+  const remove = (by: string | null, key: string) => as(by, "select public.delete_role('main', $1)", [key]);
+
+  it("can be created, changed, given out and deleted, with effect at once", async () => {
+    const key = await save(admin, { permissions: ["users.read"] });
+    await setRole(admin, ali, key);
+    expect(await as(ali, "select id from public.users")).toHaveLength(4);
+    expect(await as(admin, "select role, people from public.role_counts() where role = $1", [key])).toEqual([
+      { role: key, people: 1 },
+    ]);
+    await save(admin, { key, name: " Viewer ", permissions: [] });
+    expect(await as(ali, "select id from public.users")).toHaveLength(1);
+    expect(await as(admin, "select name, is_system from public.roles where key = $1", [key])).toEqual([
+      { name: "Viewer", is_system: false },
+    ]);
+    await expect(remove(admin, key)).rejects.toThrow("role_in_use");
+    await setRole(admin, ali, "user");
+    await remove(admin, key);
+    await expect(remove(admin, key)).rejects.toThrow("not_found");
+  });
+
+  it("need roles.manage", async () => {
+    const key = await save(admin, {});
+    for (const user of [ali, support]) {
+      await expect(save(user, { name: "Mine" })).rejects.toThrow("not_allowed");
+      await expect(save(user, { key, permissions: ["users.read"] })).rejects.toThrow("not_allowed");
+      await expect(remove(user, key)).rejects.toThrow("not_allowed");
+      expect(await as(user, "select * from public.role_counts()")).toEqual([]);
+    }
+    await expect(save(null, {})).rejects.toThrow("permission denied");
+  });
+
+  it("can't have reserved, unknown or the caller's missing permissions", async () => {
+    for (const permission of ["users.manage", "roles.manage", "billing.manage"])
+      await expect(save(admin, { permissions: [permission] })).rejects.toThrow("not_allowed");
+    await expect(save(admin, { permissions: ["nope"] })).rejects.toThrow("not_found");
+    await db.exec("delete from public.role_permissions where role = 'admin' and permission = 'users.read'");
+    await expect(save(admin, { permissions: ["users.read"] })).rejects.toThrow("not_allowed");
+  });
+
+  it("leave built-in roles alone", async () => {
+    await expect(save(admin, { key: "user", permissions: ["users.read"] })).rejects.toThrow("not_allowed");
+    await expect(remove(admin, "support")).rejects.toThrow("not_allowed");
+    for (const name of ["Admin", " admin "]) await expect(save(admin, { name })).rejects.toThrow("name_taken");
+  });
+
+  it("need a name of their own", async () => {
+    await save(admin, { name: "Helper" });
+    await expect(save(admin, { name: "helper " })).rejects.toThrow("name_taken");
+    for (const name of ["  ", "x".repeat(61)]) await expect(save(admin, { name })).rejects.toThrow("invalid_name");
+    await expect(save(admin, { key: "custom-missing" })).rejects.toThrow("not_found");
+    await expect(save(admin, { scope: "store" })).rejects.toThrow("not_found");
+  });
+
+  it("survive the next roles migration, without permissions that are gone or reserved", async () => {
+    const key = await save(admin, { permissions: ["users.read", "reports.read"] });
+    const grants = async () =>
+      (await db.query<{ permission: string }>("select permission from public.role_permissions where role = $1", [key]))
+        .rows;
+    await db.exec(buildRolesSql(access));
+    expect(await grants()).toHaveLength(2);
+    const { main } = access;
+    await db.exec(buildRolesSql({ main: { ...main, reserved: [...main.reserved, "reports.read"] } }));
+    expect(await grants()).toEqual([{ permission: "users.read" }]);
   });
 });
 

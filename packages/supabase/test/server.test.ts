@@ -11,10 +11,15 @@ const auth = vi.hoisted(() => ({
   exchangeCodeForSession: vi.fn(),
   getUser: vi.fn(),
 }));
+const jar = vi.hoisted(() => new Map<string, string>());
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({ auth, rpc }) }));
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ getAll: () => [], set() {} }),
+  cookies: async () => ({
+    getAll: () => [],
+    get: (name: string) => (jar.has(name) ? { name, value: jar.get(name) } : undefined),
+    set: (name: string, value: string) => void jar.set(name, value),
+  }),
   headers: async () => new Headers(),
 }));
 vi.mock("next/navigation", () => ({
@@ -181,7 +186,7 @@ describe("roles and permissions", () => {
   it("grants nothing when the database can't answer", async () => {
     signedIn([]);
     rpc.mockResolvedValue({ data: null, error: { code: "PGRST202", message: "no function" } });
-    expect(await getAccess()).toEqual({ user, roles: [], permissions: [] });
+    expect(await getAccess()).toEqual({ user, roles: [], permissions: [], tenants: [], failed: true });
     expect(console.error).toHaveBeenCalledOnce();
   });
 
@@ -199,5 +204,71 @@ describe("roles and permissions", () => {
       expect(await setUserRole(change)).toEqual({ error: code });
     }
     expect(await setUserRole({ ...change, userId: "nope" })).toEqual({ error: "not_found" });
+  });
+});
+
+describe("tenants", () => {
+  const { getCurrentTenant, setCurrentTenant, hasTenantPermission, requireTenantPermission, tenants, roles } =
+    createServerAuth(
+      config,
+      defineAccess({
+        main: { permissions: ["roles.manage"], roles: { user: [], admin: "*" }, defaultRole: "user" },
+        tenant: {
+          name: "store",
+          permissions: ["orders.read", "store.manage"],
+          roles: { owner: "*" },
+          creatorRole: "owner",
+        },
+      }),
+    );
+  const id = (n: number) => `00000000-0000-0000-0000-00000000000${n}`;
+  const first = { id: id(1), name: "First", role: "owner", permissions: ["orders.read", "store.manage"] };
+  const second = { id: id(2), name: "Second", role: "custom-1", permissions: ["orders.read"] };
+  const signedIn = (...list: object[]) => {
+    auth.getUser.mockResolvedValue({ data: { user: { id: id(9) } } });
+    rpc.mockResolvedValue({ data: { roles: ["user"], permissions: [], tenants: list }, error: null });
+  };
+  beforeEach(() => jar.clear());
+
+  it("use the chosen store, only if the user is in it", async () => {
+    signedIn(first, second);
+    expect(await getCurrentTenant()).toEqual(first);
+    await setCurrentTenant(second.id);
+    expect(await getCurrentTenant()).toEqual(second);
+    expect(await hasTenantPermission("store.manage")).toBe(false);
+    await setCurrentTenant(id(3));
+    expect(await getCurrentTenant()).toEqual(first);
+    expect(await setCurrentTenant("nope")).toEqual({ error: "not_found" });
+    signedIn();
+    expect(await getCurrentTenant()).toBeNull();
+    expect(await hasTenantPermission("orders.read")).toBe(false);
+  });
+
+  it("check the store that was asked for, not the current one", async () => {
+    signedIn(first, second);
+    expect(await requireTenantPermission(first.id, "store.manage")).toEqual(first);
+    await expect(requireTenantPermission(second.id, "store.manage")).rejects.toThrow(AccessDeniedError);
+    await expect(requireTenantPermission(id(3), "orders.read")).rejects.toThrow(AccessDeniedError);
+    auth.getUser.mockResolvedValue({ data: { user: null } });
+    await expect(requireTenantPermission(first.id, "orders.read")).rejects.toThrow("redirect:/login");
+  });
+
+  it("return new ids, and short codes for errors", async () => {
+    rpc.mockResolvedValue({ data: id(4), error: null });
+    expect(await tenants.create({ name: "Shop" })).toEqual({ error: undefined, tenantId: id(4) });
+    expect(await roles.save({ scope: "tenant", name: "Packer", permissions: [] })).toEqual({
+      error: undefined,
+      key: id(4),
+    });
+    expect(rpc).toHaveBeenLastCalledWith("save_role", expect.objectContaining({ role_scope: "store", role_key: null }));
+    await roles.save({ tenantId: id(1), name: "Packer", permissions: [] });
+    expect(rpc).toHaveBeenLastCalledWith("save_store_role", expect.objectContaining({ target_store: id(1) }));
+    rpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "last_owner" } });
+    expect(await tenants.removeMember({ tenantId: id(1), userId: id(2) })).toEqual({ error: "last_owner" });
+    rpc.mockResolvedValue({ data: null, error: { code: "23503", message: "violates foreign key" } });
+    expect(await tenants.invite({ tenantId: id(1), email: "a@b.co", role: "gone" })).toEqual({ error: "not_found" });
+    rpc.mockClear();
+    expect(await tenants.acceptInvitation({ invitationId: "x" })).toMatchObject({ error: "not_found" });
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
