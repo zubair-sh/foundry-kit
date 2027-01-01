@@ -111,6 +111,87 @@ Let Tailwind see their classes: `@source "../../node_modules/@foundry-kit/supaba
 
 Config options for these: `resetPasswordPath` (default "/reset-password") and `passwordMinLength` (default 8; pass the same to `SignUpForm` / `ResetPasswordForm`).
 
+## Users, roles and permissions
+
+List the app's roles and permissions once. Names become types, so a typo fails the typecheck:
+
+```ts
+// src/config/access.ts
+import { defineAccess } from "@foundry-kit/supabase/access";
+
+export const access = defineAccess({
+  main: {
+    permissions: ["users.read", "users.manage"], // built in to the rules below; add your own
+    roles: { user: [], admin: "*" }, // "*" is every permission
+    defaultRole: "user", // for new accounts
+  },
+});
+```
+
+Write the migrations from a Node script, and run it again whenever the config changes:
+
+```ts
+// scripts/access.mts
+import { writeAccessMigrations } from "@foundry-kit/supabase/migrations";
+
+const check = process.argv.includes("--check"); // for CI
+const files = writeAccessMigrations(access, { check });
+if (check && files.length) process.exit(1);
+```
+
+The first run writes the tables (`users`, `roles`, `permissions`, `role_permissions`, `user_roles`), then a small roles migration follows each config change. Files already written are never touched. New and existing accounts get a `users` row and the default role.
+
+The first admin has to be set by hand, in the SQL editor:
+
+```sql
+update public.user_roles set role = 'admin'
+where user_id = (select id from public.users where email = 'you@example.com');
+```
+
+After that, `setUserRole` changes roles. It needs `users.manage`, nobody can give or take away permissions they don't have, and the last person with `users.manage` can't lose it. Before removing a role from the config, give everyone who has it another one, or the migration fails.
+
+### In the app
+
+```ts
+// src/lib/supabase.ts
+export const { getAccess, hasPermission, requirePermission, setUserRole, … } = createServerAuth(supabaseConfig, access);
+
+await requirePermission("users.manage"); // server actions: signed out → sign-in, not allowed → throws AccessDeniedError
+if (await hasPermission("users.read")) … // pages and layouts
+```
+
+Protect your own tables with the same permissions. The database then refuses even when a page or action forgets to check:
+
+```sql
+create policy "invoices: read" on public.invoices
+  for select to authenticated using ((select private.has_permission('invoices.read')));
+```
+
+### Adding columns to `users`
+
+Use a normal migration in your app:
+
+```sql
+alter table public.users add column phone text;
+grant update (phone) on public.users to authenticated; -- only if people may edit their own
+```
+
+Without the `grant`, people can read the column on their own row but not change it. Everyone with `users.read` can read it too, so keep secrets in a separate table.
+
+To fill a column at sign-up, pass the value as `data` to `signUp` and copy it with your own trigger:
+
+```sql
+create function private.fill_phone() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  new.phone = (select left(raw_user_meta_data ->> 'phone', 30) from auth.users where id = new.id);
+  return new;
+end;
+$$;
+create trigger fill_phone before insert on public.users for each row execute function private.fill_phone();
+```
+
+Sign-up values come from the user, so never base access on them.
+
 ## Auth emails
 
 `@foundry-kit/supabase/emails` builds branded HTML for every auth email from your text, with links to your callback route:

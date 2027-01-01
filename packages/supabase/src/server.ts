@@ -1,10 +1,11 @@
 // @foundry-kit/supabase/server: Supabase in Server Components, server actions and route handlers (Next.js).
 import { createServerClient } from "@supabase/ssr";
-import type { AuthError, EmailOtpType, Provider, User } from "@supabase/supabase-js";
+import type { AuthError, EmailOtpType, Provider, SupabaseClient, User } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection, NextResponse, type NextRequest } from "next/server";
 import { cache } from "react";
+import type { Access, AccessErrorCode, AccessResult } from "./access";
 import { toAuthErrorCode, type AuthErrorCode, type AuthFormResult, type AuthResult } from "./auth-errors";
 import { resolved, safePath, type SupabaseConfig } from "./config";
 
@@ -25,12 +26,23 @@ export type AuthCallbackOptions = {
  * ```
  *
  * The auth helpers return `{ error?: AuthErrorCode }`; call them from your own server actions.
+ *
+ * Pass your `defineAccess` result as well to get `getAccess`, `hasPermission`, `requirePermission` and `setUserRole`
+ * with your own role and permission names. They need the migrations from `@foundry-kit/supabase/migrations`.
  */
-export function createServerAuth(config: SupabaseConfig) {
+export function createServerAuth<Permission extends string = string, Role extends string = string>(
+  config: SupabaseConfig,
+  // Only its types are used: the database decides who may do what.
+  _access?: Access<Permission, Role>,
+) {
   const paths = resolved(config);
 
-  /** Supabase client bound to this request's cookies. Create one per request; don't share it. */
-  async function createClient() {
+  /**
+   * Supabase client bound to this request's cookies. Create one per request; don't share it.
+   * Pass your generated types for typed queries: `createClient<Database>()`.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the same default as supabase-js
+  async function createClient<Database = any>(): Promise<SupabaseClient<Database>> {
     // A session belongs to one request: never prerender it. Supabase also reads the clock to check expiry,
     // which Cache Components rejects during prerendering (and cookies() alone doesn't defer with partial prefetching).
     await connection();
@@ -46,7 +58,7 @@ export function createServerAuth(config: SupabaseConfig) {
           }
         },
       },
-    });
+    }) as unknown as SupabaseClient<Database>;
   }
 
   /** The signed-in user (checked with Supabase), or null. Asks Supabase once per render, however often it's called. */
@@ -61,6 +73,52 @@ export function createServerAuth(config: SupabaseConfig) {
     const user = await getUser();
     if (!user) redirect(loginPath);
     return user;
+  }
+
+  /* ------------------------------------------------------------------------------------------------
+   * Roles and permissions.
+   * ----------------------------------------------------------------------------------------------*/
+
+  /**
+   * The signed-in user with their roles and permissions, or null when signed out. One database call per render.
+   * If the database can't answer, the user has no permissions and the reason is logged.
+   */
+  const getAccess = cache(async (): Promise<UserAccess<Permission, Role> | null> => {
+    const user = await getUser();
+    if (!user) return null;
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("my_access");
+    if (error) console.error(`[@foundry-kit/supabase] Could not read permissions: ${error.code} ${error.message}`);
+    const granted = error ? null : (data as { roles: Role[]; permissions: Permission[] } | null);
+    return { user, roles: granted?.roles ?? [], permissions: granted?.permissions ?? [] };
+  });
+
+  /** Whether the signed-in user has a permission; false when signed out. */
+  async function hasPermission(permission: Permission): Promise<boolean> {
+    return (await getAccess())?.permissions.includes(permission) ?? false;
+  }
+
+  /**
+   * For the top of server actions and route handlers: returns the user's access, redirects to sign-in when signed
+   * out, and throws `AccessDeniedError` without the permission.
+   */
+  async function requirePermission(permission: Permission): Promise<UserAccess<Permission, Role>> {
+    const access = await getAccess();
+    if (!access) redirect(paths.loginPath);
+    if (!access.permissions.includes(permission)) throw new AccessDeniedError(permission);
+    return access;
+  }
+
+  /**
+   * Gives a user one main role, replacing the ones they had. The database checks that the caller has `users.manage`
+   * and every permission involved, and that someone with `users.manage` remains.
+   */
+  async function setUserRole(values: { userId: string; role: Role }): Promise<AccessResult> {
+    if (typeof values.userId !== "string" || !UUID.test(values.userId) || typeof values.role !== "string")
+      return { error: "not_found" };
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("set_user_role", { target_user: values.userId, new_role: values.role });
+    return { error: toAccessErrorCode(error) };
   }
 
   /* ------------------------------------------------------------------------------------------------
@@ -287,6 +345,10 @@ export function createServerAuth(config: SupabaseConfig) {
     createClient,
     getUser,
     requireUser,
+    getAccess,
+    hasPermission,
+    requirePermission,
+    setUserRole,
     signInWithPassword,
     signUp,
     signOut,
@@ -296,6 +358,33 @@ export function createServerAuth(config: SupabaseConfig) {
     authCallback,
     actions,
   };
+}
+
+/** The signed-in user and what they may do. */
+export type UserAccess<Permission extends string = string, Role extends string = string> = {
+  user: User;
+  roles: Role[];
+  permissions: Permission[];
+};
+
+/** Thrown by `requirePermission`. */
+export class AccessDeniedError extends Error {
+  constructor(readonly permission: string) {
+    super(`Missing permission "${permission}".`);
+    this.name = "AccessDeniedError";
+  }
+}
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+function toAccessErrorCode(error: { code: string; message: string } | null): AccessErrorCode | undefined {
+  if (!error) return undefined;
+  if (error.message === "not_allowed" || error.message === "last_admin" || error.message === "not_found")
+    return error.message;
+  // The API refuses callers who aren't signed in before the function runs.
+  if (error.code === "42501") return "not_allowed";
+  console.error(`[@foundry-kit/supabase] Could not change a role: ${error.code} ${error.message}`);
+  return "unknown";
 }
 
 const EMAIL_OTP_TYPES: readonly string[] = ["email", "signup", "recovery", "magiclink", "email_change", "invite"];
@@ -325,4 +414,5 @@ function requestOrigin(request: NextRequest) {
 }
 
 export { toAuthErrorCode, type AuthErrorCode, type AuthFormResult, type AuthResult } from "./auth-errors";
+export type { AccessErrorCode, AccessResult } from "./access";
 export type { SupabaseConfig } from "./config";
